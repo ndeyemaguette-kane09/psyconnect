@@ -51,11 +51,6 @@ public interface PatientProfileService {
             Long patientId, Double amount, String operationKey, Long callerAuthUserId
     );
 
-    // credite quand un RDV est remboursé
-    WalletResponse creditWallet(
-            Long patientId, Double amount, String operationKey, Long callerAuthUserId
-    );
-
     WalletResponse creditWalletAsService(Long patientId, Double amount, String operationKey);
 
     // annule un débit de paiement s'il a eu lieu, et empêche qu'il soit appliqué plus tard

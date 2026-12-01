@@ -25,8 +25,16 @@ public class UserProfileServiceImpl
 
     @Override
     public UserProfileResponse createProfile(
-            CreateUserProfileRequest request
+            CreateUserProfileRequest request,
+            Long callerAuthUserId
     ) {
+
+        if (callerAuthUserId == null
+                || !callerAuthUserId.equals(request.getAuthUserId())) {
+            throw new ForbiddenOperationException(
+                    "Vous ne pouvez créer que votre propre profil"
+            );
+        }
 
         UserProfile userProfile = new UserProfile();
 

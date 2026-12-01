@@ -402,14 +402,6 @@ public class PatientProfileServiceImpl
 
     @Override
     @Transactional
-    public WalletResponse creditWallet(
-            Long patientId, Double amount, String operationKey, Long callerAuthUserId
-    ) {
-        return credit(findOwnedPatientProfile(patientId, callerAuthUserId), amount, operationKey);
-    }
-
-    @Override
-    @Transactional
     public WalletResponse creditWalletAsService(Long patientId, Double amount, String operationKey) {
         PatientProfile patientProfile = patientProfileRepository.findById(patientId)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient profile not found"));

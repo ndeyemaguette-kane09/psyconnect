@@ -158,17 +158,12 @@ public class PatientProfileController {
             @PathVariable Long id,
             @RequestBody WalletAmountRequest request
     ) {
-        if (httpRequest.isUserInRole("SERVICE")) {
-            return ResponseEntity.ok(
-                    patientProfileService.creditWalletAsService(
-                            id, request.getAmount(), request.getOperationKey())
-            );
+        if (!httpRequest.isUserInRole("SERVICE")) {
+            throw new ForbiddenOperationException("Opération réservée aux services internes");
         }
         return ResponseEntity.ok(
-                patientProfileService.creditWallet(
-                        id, request.getAmount(), request.getOperationKey(),
-                        currentAuthUserId(httpRequest)
-                )
+                patientProfileService.creditWalletAsService(
+                        id, request.getAmount(), request.getOperationKey())
         );
     }
 

@@ -7,7 +7,8 @@ import com.example.userservice.dto.UserProfileResponse;
 public interface UserProfileService {
 
     UserProfileResponse createProfile(
-            CreateUserProfileRequest request
+            CreateUserProfileRequest request,
+            Long callerAuthUserId
     );
 
     UserProfileResponse getProfile(

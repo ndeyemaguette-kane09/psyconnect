@@ -27,12 +27,15 @@ public class UserProfileController {
     @PostMapping
     public ResponseEntity<UserProfileResponse>
     createProfile(
+            HttpServletRequest httpRequest,
             @Valid @RequestBody
             CreateUserProfileRequest request
     ) {
 
         UserProfileResponse response =
-                userProfileService.createProfile(request);
+                userProfileService.createProfile(
+                        request, currentAuthUserId(httpRequest)
+                );
 
         return ResponseEntity
                 .status(HttpStatus.CREATED)
