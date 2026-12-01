@@ -1,4 +1,5 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
     <!-- Requis pour tout appel réseau (http) en mode release : sans ça, le
          build release n'a pas accès à Internet (seuls les manifests
          debug/profile l'incluent par défaut dans le template Flutter). -->
@@ -8,7 +9,8 @@
         android:label="psyconnect"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher"
-        android:usesCleartextTraffic="true">
+        android:usesCleartextTraffic="true"
+        tools:replace="android:label">
         <activity
             android:name=".MainActivity"
             android:exported="true"
