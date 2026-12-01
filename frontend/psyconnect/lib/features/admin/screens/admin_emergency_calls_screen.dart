@@ -118,17 +118,24 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
   }
 
   Widget _buildContent() {
-    final calls = _filtered;
-    final answered = calls.where((c) => c.answered).toList();
+    final all = _filtered;
+    final answered =
+        all.where((c) => c.answered && (c.durationSeconds ?? 0) >= 60).toList();
+    final inProgress = all.where((c) => c.inProgress).toList();
+    final notCompleted = all.length - answered.length - inProgress.length;
+    final calls = [...inProgress, ...answered];
     final totalSeconds =
         answered.fold<int>(0, (sum, c) => sum + (c.durationSeconds ?? 0));
+
+    int secondsOf(List<EmergencyCallRecord> list) =>
+        list.fold<int>(0, (s, c) => s + (c.durationSeconds ?? 0));
 
     final byPsychologist = <int?, List<EmergencyCallRecord>>{};
     for (final c in answered) {
       byPsychologist.putIfAbsent(c.psychologistId, () => []).add(c);
     }
     final ranking = byPsychologist.entries.toList()
-      ..sort((a, b) => b.value.length.compareTo(a.value.length));
+      ..sort((a, b) => secondsOf(b.value).compareTo(secondsOf(a.value)));
 
     final pageCount = pageCountFor(calls.length, _pageSize);
     final pageItems = paginate(calls, _page, _pageSize);
@@ -161,9 +168,13 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
         ),
         const SizedBox(height: 6),
         Text(
-          '${calls.length - answered.length} sans réponse ou annulé'
-          '${calls.length - answered.length > 1 ? 's' : ''}',
+          '$notCompleted ${notCompleted > 1 ? 'demandes non abouties' : 'demande non aboutie'}',
           style: const TextStyle(fontSize: 14, color: AppColors.faint),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          'Seuls les appels pris en charge et d\'au moins une minute sont comptés.',
+          style: TextStyle(fontSize: 13.5, color: AppColors.muted),
         ),
         const SizedBox(height: 8),
         const Text(
@@ -196,7 +207,7 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
                         ),
                         Text(
                           '${entry.value.length} appel${entry.value.length > 1 ? 's' : ''}'
-                          ' · ${_minutes(entry.value.fold<int>(0, (s, c) => s + (c.durationSeconds ?? 0)))}',
+                          ' · ${_minutes(secondsOf(entry.value))}',
                           style: const TextStyle(
                               fontSize: 14, color: AppColors.muted),
                         ),
@@ -218,7 +229,7 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
           const Padding(
             padding: EdgeInsets.symmetric(vertical: 24),
             child: Center(
-              child: Text('Aucun appel d\'urgence sur cette période.',
+              child: Text('Aucun appel pris en charge sur cette période.',
                   style: TextStyle(color: AppColors.muted)),
             ),
           )
@@ -231,18 +242,8 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
                   : '',
               statusLabel: c.inProgress
                   ? 'En cours'
-                  : c.answered
-                      ? 'Pris en charge · ${_minutes(c.durationSeconds ?? 0)}'
-                      : c.declined
-                          ? 'Psychologue indisponible'
-                          : c.cancelled
-                              ? 'Annulé par le patient'
-                              : 'Sans réponse',
-              statusColor: c.answered
-                  ? AppColors.teal
-                  : c.inProgress
-                      ? AppColors.gold
-                      : AppColors.muted,
+                  : 'Pris en charge · ${_minutes(c.durationSeconds ?? 0)}',
+              statusColor: c.inProgress ? AppColors.gold : AppColors.teal,
             ),
             const SizedBox(height: 10),
           ],
