@@ -114,17 +114,11 @@ class _AdminPaymentsListScreenState extends State<AdminPaymentsListScreen> {
                       scrollDirection: Axis.horizontal,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: const Text('Tous'),
+                          padding: const EdgeInsets.only(right: 22),
+                          child: AppTab(
+                            label: 'Tous',
                             selected: _filter == null,
-                            selectedColor: AppColors.teal,
-                            showCheckmark: false,
-                            labelStyle: TextStyle(
-                              color: _filter == null ? Colors.white : AppColors.text,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            onSelected: (_) => setState(() {
+                            onTap: () => setState(() {
                               _filter = null;
                               _page = 0;
                             }),
@@ -132,17 +126,11 @@ class _AdminPaymentsListScreenState extends State<AdminPaymentsListScreen> {
                         ),
                         for (final s in PaymentStatus.values)
                           Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(s.label),
+                            padding: const EdgeInsets.only(right: 22),
+                            child: AppTab(
+                              label: s.label,
                               selected: _filter == s,
-                              selectedColor: AppColors.teal,
-                              showCheckmark: false,
-                              labelStyle: TextStyle(
-                                color: _filter == s ? Colors.white : AppColors.text,
-                                fontWeight: FontWeight.w700,
-                              ),
-                              onSelected: (_) => setState(() {
+                              onTap: () => setState(() {
                                 _filter = s;
                                 _page = 0;
                               }),
@@ -249,7 +237,7 @@ class _PaymentRow extends StatelessWidget {
                 Text(amountLabel,
                     style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14)),
                 const SizedBox(height: 2),
-                Text('RDV #${payment.appointmentId} · ${payment.method.label}',
+                Text('Rendez-vous n° ${payment.appointmentId}, ${payment.method.label}',
                     style: const TextStyle(color: AppColors.muted, fontSize: 12)),
                 const SizedBox(height: 2),
                 Text(dateLabel, style: const TextStyle(color: AppColors.muted, fontSize: 11)),

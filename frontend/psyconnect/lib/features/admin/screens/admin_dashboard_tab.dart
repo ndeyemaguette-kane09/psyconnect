@@ -96,12 +96,6 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final greeting = now.hour < 12
-        ? 'Bonjour'
-        : now.hour < 18
-            ? 'Bon après-midi'
-            : 'Bonsoir';
     final pending = _pendingPsychologists;
     final stats = _profileStats;
 
@@ -119,22 +113,15 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${_kWeekdays[now.weekday - 1]} ${now.day} '
-                    '${_kMonths[now.month - 1]}',
-                    style:
-                        const TextStyle(fontSize: 15, color: AppColors.muted),
-                  ),
-                  const SizedBox(height: 6),
-                  Text(
-                    greeting,
+                    'Administration',
                     style: Theme.of(context)
                         .textTheme
                         .displayLarge
                         ?.copyWith(fontSize: 30),
                   ),
-                  const SizedBox(height: 4),
+                  const SizedBox(height: 2),
                   const Text(
-                    'Administration PsyConnect',
+                    'PsyConnect',
                     style: TextStyle(fontSize: 15, color: AppColors.muted),
                   ),
                 ],
@@ -149,6 +136,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
             else if (_error != null)
               AppErrorState(message: _error!, onRetry: _load)
             else ...[
+              const _Heading('Validations en attente'),
               _ValidationsPanel(
                 pending: pending,
                 onOpen: widget.onSeeAllValidations,
@@ -166,8 +154,9 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                           icon: Icons.flag_outlined,
                           ink: AppColors.goldDark,
                           title: 'Signalements',
-                          subtitle:
-                              '${_pendingReports.length} en attente',
+                          subtitle: _pendingReports.length > 1
+                              ? '${_pendingReports.length} en attente'
+                              : '1 en attente',
                           count: _pendingReports.length,
                           onTap: () => _openPage(const AdminReportsPage()),
                         ),
@@ -176,8 +165,7 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
                           icon: Icons.chat_bubble_outline,
                           ink: AppColors.text,
                           title: 'Messages des utilisateurs',
-                          subtitle: '${_pendingMessages.length} en attente · '
-                              '${_pendingMessages.first.subject}',
+                          subtitle: _pendingMessages.first.subject,
                           count: _pendingMessages.length,
                           onTap: () =>
                               _openPage(const AdminSupportMessagesPage()),
@@ -226,15 +214,6 @@ class _AdminDashboardTabState extends State<AdminDashboardTab> {
       );
 }
 
-const _kWeekdays = [
-  'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche',
-];
-
-const _kMonths = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
-];
-
 class _Heading extends StatelessWidget {
   const _Heading(this.title);
 
@@ -276,60 +255,70 @@ class _ValidationsPanel extends StatelessWidget {
         ),
       );
     }
-    final count = pending.length;
-    final names = pending.take(2).map((p) => p.fullName).join(', ');
-
-    return AppPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          const Text(
-            'Validations en attente',
-            style: TextStyle(color: Color(0xFFC9DCD2), fontSize: 15),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            count == 1
-                ? '1 psychologue attend votre réponse'
-                : '$count psychologues attendent votre réponse',
-            style: const TextStyle(
-              color: Colors.white,
-              fontSize: 23,
-              fontWeight: FontWeight.w800,
-              height: 1.2,
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        AppCard(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+          child: Column(
             children: [
-              for (final p in pending.take(4))
-                Padding(
-                  padding: const EdgeInsets.only(right: 4),
-                  child: AppAvatar(name: p.fullName, size: 40),
+              for (final p in pending.take(3))
+                InkWell(
+                  onTap: onOpen,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Row(
+                      children: [
+                        AppAvatar(name: p.fullName, size: 42),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                p.fullName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w800,
+                                  color: AppColors.text,
+                                ),
+                              ),
+                              Text(
+                                [
+                                  p.specialty,
+                                  if (p.city != null &&
+                                      p.city!.trim().isNotEmpty)
+                                    'à ${p.city!.trim()}',
+                                ].join(', '),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                    fontSize: 14, color: AppColors.muted),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const Icon(Icons.chevron_right,
+                            color: AppColors.muted, size: 22),
+                      ],
+                    ),
+                  ),
                 ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  count > 2 ? '$names…' : names,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      const TextStyle(color: Color(0xFFE3EDE7), fontSize: 15),
-                ),
-              ),
             ],
           ),
-          const SizedBox(height: 16),
-          FilledButton(
-            onPressed: onOpen,
-            style: FilledButton.styleFrom(
-              backgroundColor: AppColors.background,
-              foregroundColor: AppColors.teal,
-            ),
-            child: const Text('Examiner les profils'),
+        ),
+        const SizedBox(height: 12),
+        OutlinedButton(
+          onPressed: onOpen,
+          child: Text(
+            pending.length > 3
+                ? 'Examiner les ${pending.length} profils'
+                : 'Examiner les profils',
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }
@@ -384,21 +373,16 @@ class _InboxRow extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            Container(
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-              decoration: BoxDecoration(
-                color: AppColors.gold,
-                borderRadius: BorderRadius.circular(6),
-              ),
-              child: Text(
-                '$count',
-                style: const TextStyle(
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                  color: AppColors.text,
-                ),
+            Text(
+              '$count',
+              style: TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w800,
+                color: ink == AppColors.text ? AppColors.teal : ink,
               ),
             ),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right, color: AppColors.muted, size: 22),
           ],
         ),
       ),

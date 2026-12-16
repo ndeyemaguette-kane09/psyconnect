@@ -148,32 +148,20 @@ class _AdminAppointmentsListScreenState
                       scrollDirection: Axis.horizontal,
                       children: [
                         Padding(
-                          padding: const EdgeInsets.only(right: 8),
-                          child: ChoiceChip(
-                            label: const Text('Tous'),
+                          padding: const EdgeInsets.only(right: 22),
+                          child: AppTab(
+                            label: 'Tous',
                             selected: _filter == null,
-                            selectedColor: AppColors.teal,
-                            showCheckmark: false,
-                            labelStyle: TextStyle(
-                              color: _filter == null ? Colors.white : AppColors.text,
-                              fontWeight: FontWeight.w700,
-                            ),
-                            onSelected: (_) => _setFilter(null),
+                            onTap: () => _setFilter(null),
                           ),
                         ),
                         for (final s in AppointmentStatus.values)
                           Padding(
-                            padding: const EdgeInsets.only(right: 8),
-                            child: ChoiceChip(
-                              label: Text(s.label),
+                            padding: const EdgeInsets.only(right: 22),
+                            child: AppTab(
+                              label: s.label,
                               selected: _filter == s,
-                              selectedColor: AppColors.teal,
-                              showCheckmark: false,
-                              labelStyle: TextStyle(
-                                color: _filter == s ? Colors.white : AppColors.text,
-                                fontWeight: FontWeight.w700,
-                              ),
-                              onSelected: (_) => _setFilter(s),
+                              onTap: () => _setFilter(s),
                             ),
                           ),
                       ],

@@ -444,17 +444,18 @@ class _BroadcastPageState extends State<_BroadcastPage> {
           ),
           const SizedBox(height: 22),
           const _Heading('Pour qui ?'),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final (value, label) in _audiences)
-                _AudienceChip(
-                  label: label,
-                  selected: _audience == value,
-                  onTap: () => setState(() => _audience = value),
-                ),
-            ],
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            child: Column(
+              children: [
+                for (final (value, label) in _audiences)
+                  _AudienceChip(
+                    label: label,
+                    selected: _audience == value,
+                    onTap: () => setState(() => _audience = value),
+                  ),
+              ],
+            ),
           ),
           const SizedBox(height: 20),
           TextField(
@@ -659,22 +660,30 @@ class _AudienceChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.teal : AppColors.sand,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 14.5,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              color: selected ? AppColors.background : AppColors.text,
+    return InkWell(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+                  color: AppColors.text,
+                ),
+              ),
             ),
-          ),
+            Icon(
+              selected
+                  ? Icons.radio_button_checked
+                  : Icons.radio_button_unchecked,
+              color: selected ? AppColors.teal : AppColors.borderStrong,
+              size: 22,
+            ),
+          ],
         ),
       ),
     );

@@ -191,7 +191,7 @@ class _AdminValidationTabState extends State<AdminValidationTab> {
                 children: [
                   for (final sec in _Section.values)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: 22),
                       child: _Chip(
                         label: '${sec.label} (${counts[sec]})',
                         selected: _section == sec,
@@ -219,16 +219,21 @@ class _AdminValidationTabState extends State<AdminValidationTab> {
                 ),
               )
             else ...[
-              for (final psy in paginate(items, page, _pageSize))
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 10),
-                  child: _PsychologistCard(
-                    psychologist: psy,
-                    busy: _busyId == '${psy.id}',
-                    actions: _actionsFor(psy),
-                    onTap: () => _showDetail(psy),
-                  ),
+              AppCard(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Column(
+                  children: [
+                    for (final psy in paginate(items, page, _pageSize))
+                      _PsychologistCard(
+                        psychologist: psy,
+                        busy: _busyId == '${psy.id}',
+                        onTap: () => _showDetail(psy),
+                      ),
+                  ],
                 ),
+              ),
+              const SizedBox(height: 10),
               PageControls(
                 page: page,
                 pageCount: pageCountFor(items.length, _pageSize),
@@ -254,7 +259,7 @@ class _AdminValidationTabState extends State<AdminValidationTab> {
   }
 }
 
-enum _Section { pending, rejected, verified }
+enum _Section { pending, verified, rejected }
 
 extension on _Section {
   String get label {
@@ -290,27 +295,7 @@ class _Chip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.teal : AppColors.sand,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: selected ? AppColors.background : AppColors.text,
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return AppTab(label: label, selected: selected, onTap: onTap);
   }
 }
 
@@ -327,127 +312,100 @@ Widget _actionButton(_CardAction action, {required VoidCallback onPressed}) {
   );
 }
 
-String _subtitle(PsychologistProfile psy) {
-  final parts = <String>[
-    psy.specialty,
-    if (psy.city != null && psy.city!.trim().isNotEmpty) psy.city!.trim(),
-    if (psy.yearsOfExperience != null)
-      '${psy.yearsOfExperience} an${psy.yearsOfExperience! > 1 ? 's' : ''}',
-  ];
-  return parts.join(' · ');
+String _experience(PsychologistProfile psy) {
+  final years = psy.yearsOfExperience;
+  if (years == null) return psy.specialty;
+  return '$years an${years > 1 ? 's' : ''} d’expérience';
 }
 
 class _PsychologistCard extends StatelessWidget {
   const _PsychologistCard({
     required this.psychologist,
     required this.busy,
-    required this.actions,
     required this.onTap,
   });
 
   final PsychologistProfile psychologist;
   final bool busy;
-  final List<_CardAction> actions;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final psy = psychologist;
-
-    return Material(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(22),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(22),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Row(
+    return InkWell(
+      onTap: busy ? null : onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 13),
+        child: Row(
+          children: [
+            AppAvatar(name: psy.fullName, size: 44),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  AppAvatar(name: psy.fullName, size: 50),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          psy.fullName,
-                          style: const TextStyle(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w800,
-                            color: AppColors.text,
-                          ),
-                        ),
-                        Text(
-                          _subtitle(psy),
-                          style: const TextStyle(
-                              fontSize: 14, color: AppColors.muted),
-                        ),
-                      ],
+                  Text(
+                    psy.fullName,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.text,
                     ),
                   ),
-                  if (psy.rejected)
-                    const _SolidLabel('Refusé', AppColors.danger)
-                  else if (psy.profileVerified)
-                    const _SolidLabel('Vérifié', AppColors.teal)
-                  else
-                    const Icon(Icons.chevron_right,
-                        color: AppColors.muted, size: 22),
+                  Text(
+                    _experience(psy),
+                    style:
+                        const TextStyle(fontSize: 14, color: AppColors.muted),
+                  ),
                 ],
               ),
-              const SizedBox(height: 12),
-              if (busy)
-                const Center(
-                  child: SizedBox(
-                    width: 22,
-                    height: 22,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  ),
-                )
-              else
-                Row(
-                  children: [
-                    for (var i = 0; i < actions.length; i++) ...[
-                      if (i > 0) const SizedBox(width: 8),
-                      Expanded(
-                        child: _actionButton(actions[i],
-                            onPressed: () => actions[i].run?.call()),
-                      ),
-                    ],
-                  ],
-                ),
-            ],
-          ),
+            ),
+            const SizedBox(width: 8),
+            if (busy)
+              const SizedBox(
+                width: 20,
+                height: 20,
+                child: CircularProgressIndicator(strokeWidth: 2),
+              )
+            else
+              _StatusText(psy),
+            const SizedBox(width: 4),
+            const Icon(Icons.chevron_right, color: AppColors.muted, size: 22),
+          ],
         ),
       ),
     );
   }
 }
 
-class _SolidLabel extends StatelessWidget {
-  const _SolidLabel(this.text, this.color);
+class _StatusText extends StatelessWidget {
+  const _StatusText(this.psy, {this.long = false});
 
-  final String text;
-  final Color color;
+  final PsychologistProfile psy;
+  final bool long;
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
+    final String text;
+    final Color color;
+    if (psy.rejected) {
+      text = 'Refusé';
+      color = AppColors.danger;
+    } else if (psy.profileVerified) {
+      text = 'Vérifié';
+      color = AppColors.teal;
+    } else {
+      text = long ? 'En attente de validation' : 'En attente';
+      color = AppColors.goldDark;
+    }
+    return Text(
+      text,
+      style: TextStyle(
         color: color,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-        ),
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
       ),
     );
   }
@@ -514,7 +472,7 @@ class _PsychologistDetailPageState extends State<_PsychologistDetailPage> {
     final created = psy.createdAt;
 
     return Scaffold(
-      appBar: AppBar(),
+      appBar: AppBar(title: const Text('Dossier du psychologue')),
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 4, 20, 24),
         children: [
@@ -544,12 +502,7 @@ class _PsychologistDetailPageState extends State<_PsychologistDetailPage> {
                             fontSize: 15, color: AppColors.muted),
                       ),
                       const SizedBox(height: 6),
-                      psy.rejected
-                          ? const _SolidLabel('Refusé', AppColors.danger)
-                          : psy.profileVerified
-                              ? const _SolidLabel('Vérifié', AppColors.teal)
-                              : const _SolidLabel(
-                                  'En attente', AppColors.goldDark),
+                      _StatusText(psy, long: true),
                     ],
                   ),
                 ),
@@ -566,24 +519,35 @@ class _PsychologistDetailPageState extends State<_PsychologistDetailPage> {
                 : null,
           ),
           _DetailRow(
-            label: 'Prix d\'une séance',
+            label: 'Tarif',
             value: psy.consultationPrice != null
                 ? '${formatPrice(psy.consultationPrice!)} F'
                 : null,
           ),
           _DetailRow(label: 'Langues', value: psy.languages),
-          _DetailRow(label: 'Licence', value: psy.licenseNumber),
+          _DetailRow(label: 'N° de licence', value: psy.licenseNumber),
           _DetailRow(
             label: 'Inscrit le',
             value: created != null
                 ? '${created.day} ${_months[created.month - 1]} ${created.year}'
                 : null,
           ),
-          if (psy.bio != null && psy.bio!.trim().isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(4, 14, 4, 0),
+          if (psy.bio != null && psy.bio!.trim().isNotEmpty) ...[
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 24, 4, 6),
               child: Text(
-                '« ${psy.bio!.trim()} »',
+                'Présentation',
+                style: TextStyle(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w800,
+                  color: AppColors.text,
+                ),
+              ),
+            ),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4),
+              child: Text(
+                psy.bio!.trim(),
                 style: const TextStyle(
                   fontSize: 16,
                   height: 1.55,
@@ -591,6 +555,7 @@ class _PsychologistDetailPageState extends State<_PsychologistDetailPage> {
                 ),
               ),
             ),
+          ],
           const Padding(
             padding: EdgeInsets.fromLTRB(4, 24, 4, 6),
             child: Text(

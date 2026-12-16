@@ -63,7 +63,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
     final details = [
       if (psy.specialty.trim().isNotEmpty) psy.specialty.trim(),
       if (psy.city != null && psy.city!.trim().isNotEmpty) psy.city!.trim(),
-    ].join(' · ');
+    ].join(', ');
     return details.isEmpty ? psy.fullName : '${psy.fullName} — $details';
   }
 
@@ -101,7 +101,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
     return [
       if (psy.specialty.trim().isNotEmpty) psy.specialty.trim(),
       if (psy.city != null && psy.city!.trim().isNotEmpty) psy.city!.trim(),
-    ].join(' · ');
+    ].join(', ');
   }
 
   @override
@@ -140,7 +140,7 @@ class _AdminReportsTabState extends State<AdminReportsTab> {
                 children: [
                   for (final (value, label) in filters)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: 22),
                       child: _FilterChip(
                         label: value == 'PENDING' &&
                                 _statusFilter == 'PENDING' &&
@@ -203,25 +203,17 @@ class _StatusLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final pending = status == 'PENDING';
     final color = switch (status) {
-      'PENDING' => AppColors.gold,
+      'PENDING' => AppColors.goldDark,
       'DISMISSED' => AppColors.danger,
-      _ => AppColors.muted,
+      _ => AppColors.teal,
     };
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
+    return Text(
+      label,
+      style: TextStyle(
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
         color: color,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        label,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: pending ? AppColors.text : Colors.white,
-        ),
       ),
     );
   }
@@ -246,7 +238,7 @@ class _ReportCard extends StatelessWidget {
       'Par un patient anonyme',
       if (report.hasEvidence) 'preuve jointe',
       if (report.createdAt != null) _formatDate(report.createdAt!),
-    ].join(' · ');
+    ].join(', ');
 
     return Material(
       color: AppColors.white,
@@ -636,26 +628,6 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.teal : AppColors.sand,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected ? AppColors.background : AppColors.text,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return AppTab(label: label, selected: selected, onTap: onTap);
   }
 }

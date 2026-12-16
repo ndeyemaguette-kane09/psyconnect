@@ -45,12 +45,6 @@ class _AdminSupportMessagesTabState extends State<AdminSupportMessagesTab> {
     }
   }
 
-  void _applyFilter(String? status) {
-    if (_statusFilter == status) return;
-    setState(() => _statusFilter = status);
-    _load();
-  }
-
   void _showDetail(SupportMessageModel message) {
     Navigator.of(context).push(MaterialPageRoute(
       builder: (_) => _SupportMessageDetailSheet(
@@ -69,12 +63,6 @@ class _AdminSupportMessagesTabState extends State<AdminSupportMessagesTab> {
 
   @override
   Widget build(BuildContext context) {
-    const filters = [
-      ('PENDING', 'À traiter'),
-      ('RESOLVED', 'Traités'),
-      (null, 'Tous'),
-    ];
-
     return SafeArea(
       top: false,
       child: RefreshIndicator(
@@ -91,24 +79,6 @@ class _AdminSupportMessagesTabState extends State<AdminSupportMessagesTab> {
                     .textTheme
                     .displayLarge
                     ?.copyWith(fontSize: 30),
-              ),
-            ),
-            const SizedBox(height: 16),
-            SizedBox(
-              height: 40,
-              child: ListView(
-                scrollDirection: Axis.horizontal,
-                children: [
-                  for (final (value, label) in filters)
-                    Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: _FilterChip(
-                        label: label,
-                        selected: _statusFilter == value,
-                        onTap: () => _applyFilter(value),
-                      ),
-                    ),
-                ],
               ),
             ),
             const SizedBox(height: 16),
@@ -212,7 +182,7 @@ class _SupportMessageCard extends StatelessWidget {
                     ],
                   ),
                   Text(
-                    '${message.senderRoleLabel} · ${message.subject}',
+                    '${message.senderRoleLabel}, ${message.subject}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style:
@@ -227,24 +197,6 @@ class _SupportMessageCard extends StatelessWidget {
                       color: pending ? AppColors.text : AppColors.muted,
                     ),
                   ),
-                  if (pending)
-                    Container(
-                      margin: const EdgeInsets.only(top: 6),
-                      padding: const EdgeInsets.symmetric(
-                          horizontal: 10, vertical: 5),
-                      decoration: BoxDecoration(
-                        color: AppColors.gold,
-                        borderRadius: BorderRadius.circular(6),
-                      ),
-                      child: const Text(
-                        'À traiter',
-                        style: TextStyle(
-                          fontSize: 13,
-                          fontWeight: FontWeight.w700,
-                          color: AppColors.text,
-                        ),
-                      ),
-                    ),
                 ],
               ),
             ),
@@ -322,29 +274,6 @@ class _SupportMessageDetailSheetState
     }
   }
 
-  Future<void> _reopen() async {
-    setState(() {
-      _busy = true;
-      _actionError = null;
-    });
-    try {
-      final updated = await widget.adminService.resolveSupportMessage(
-        _message.id,
-        status: 'PENDING',
-      );
-      if (!mounted) return;
-      setState(() => _message = updated);
-      widget.onUpdated(updated);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Message rouvert.')),
-      );
-    } catch (e) {
-      setState(() => _actionError = 'Action impossible : ${userMessage(e)}');
-    } finally {
-      if (mounted) setState(() => _busy = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final name = _senderName(_message);
@@ -394,7 +323,7 @@ class _SupportMessageDetailSheetState
                           if (phone.isNotEmpty) phone,
                           if (_message.createdAt != null)
                             _fmtDate(_message.createdAt!),
-                        ].join(' · '),
+                        ].join(', '),
                         style: const TextStyle(
                             fontSize: 14, color: AppColors.muted),
                       ),
@@ -478,21 +407,6 @@ class _SupportMessageDetailSheetState
                 style: const TextStyle(color: AppColors.danger, fontSize: 14),
               ),
             ),
-          if (_message.status == 'RESOLVED')
-            Align(
-              alignment: Alignment.centerLeft,
-              child: TextButton(
-                onPressed: _busy ? null : _reopen,
-                style: TextButton.styleFrom(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 4, vertical: 12),
-                ),
-                child: const Text(
-                  'Rouvrir ce message',
-                  style: TextStyle(fontSize: 15.5, fontWeight: FontWeight.w700),
-                ),
-              ),
-            ),
         ],
       ),
       bottomNavigationBar: SafeArea(
@@ -512,43 +426,6 @@ class _SupportMessageDetailSheetState
                         strokeWidth: 2, color: Colors.white),
                   )
                 : const Text('Envoyer la réponse'),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _FilterChip extends StatelessWidget {
-  const _FilterChip({
-    required this.label,
-    required this.selected,
-    required this.onTap,
-  });
-
-  final String label;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.teal : AppColors.sand,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        customBorder: const StadiumBorder(),
-        onTap: onTap,
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-                color: selected ? AppColors.background : AppColors.text,
-              ),
-            ),
           ),
         ),
       ),

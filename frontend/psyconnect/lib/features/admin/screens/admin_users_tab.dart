@@ -259,34 +259,14 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                 children: [
                   for (final f in _RoleFilter.values)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
-                      child: Material(
-                        color: _filter == f ? AppColors.teal : AppColors.sand,
-                        shape: const StadiumBorder(),
-                        child: InkWell(
-                          customBorder: const StadiumBorder(),
-                          onTap: () => setState(() {
-                            _filter = f;
-                            _page = 0;
-                          }),
-                          child: Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 16),
-                            child: Center(
-                              child: Text(
-                                f.label,
-                                style: TextStyle(
-                                  fontSize: 14,
-                                  fontWeight: _filter == f
-                                      ? FontWeight.w700
-                                      : FontWeight.w600,
-                                  color: _filter == f
-                                      ? AppColors.background
-                                      : AppColors.text,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
+                      padding: const EdgeInsets.only(right: 22),
+                      child: AppTab(
+                        label: f.label,
+                        selected: _filter == f,
+                        onTap: () => setState(() {
+                          _filter = f;
+                          _page = 0;
+                        }),
                       ),
                     ),
                 ],
@@ -393,7 +373,7 @@ class _UserRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '$_roleLabel · ${user.email}',
+                  '$_roleLabel, ${user.email}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style:
@@ -420,24 +400,25 @@ class _UserRow extends StatelessWidget {
                 child: CircularProgressIndicator(strokeWidth: 2),
               ),
             )
-          else ...[
-            Switch(
-              value: user.enabled,
-              activeThumbColor: AppColors.white,
-              activeTrackColor: AppColors.teal,
-              onChanged: (_) => onToggle(),
-            ),
-            // Suppression et réinitialisation réservées aux comptes non-admin :
-            // le backend refuse déjà ces opérations sur un compte ADMIN.
-            if (user.role != 'ADMIN')
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert,
-                    size: 20, color: AppColors.muted),
-                onSelected: (value) {
-                  if (value == 'reset') onResetPassword();
-                  if (value == 'delete') onDelete();
-                },
-                itemBuilder: (context) => const [
+          else
+            PopupMenuButton<String>(
+              icon: const Icon(Icons.more_vert,
+                  size: 20, color: AppColors.muted),
+              onSelected: (value) {
+                if (value == 'toggle') onToggle();
+                if (value == 'reset') onResetPassword();
+                if (value == 'delete') onDelete();
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'toggle',
+                  child: Text(user.enabled
+                      ? 'Suspendre le compte'
+                      : 'Réactiver le compte'),
+                ),
+                // Suppression et réinitialisation réservées aux comptes non-admin :
+                // le backend refuse déjà ces opérations sur un compte ADMIN.
+                if (user.role != 'ADMIN') ...const [
                   PopupMenuItem(
                     value: 'reset',
                     child: Text('Réinitialiser le mot de passe'),
@@ -448,10 +429,8 @@ class _UserRow extends StatelessWidget {
                         style: TextStyle(color: AppColors.danger)),
                   ),
                 ],
-              )
-            else
-              const SizedBox(width: 48),
-          ],
+              ],
+            ),
         ],
       ),
     );

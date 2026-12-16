@@ -167,7 +167,7 @@ class _AdminStatsTabState extends State<AdminStatsTab> {
               const SizedBox(height: 10),
               _LegendRow(
                 color: AppColors.gold,
-                label: 'PsyConnect · commission '
+                label: 'PsyConnect, commission de '
                     '${stats.commissionRatePercent.toStringAsFixed(0)} %',
                 value: '${_formatXof(stats.platformRevenue)} F',
               ),

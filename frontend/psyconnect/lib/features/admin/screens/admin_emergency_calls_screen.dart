@@ -143,12 +143,15 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 12, 16, 24),
       children: [
-        Row(
-          children: [
-            _periodChip('Ce mois-ci', _Period.month),
-            const SizedBox(width: 8),
-            _periodChip('Tout', _Period.all),
-          ],
+        SizedBox(
+          height: 36,
+          child: Row(
+            children: [
+              _periodChip('Ce mois-ci', _Period.month),
+              const SizedBox(width: 22),
+              _periodChip('Tout', _Period.all),
+            ],
+          ),
         ),
         const SizedBox(height: 18),
         Text(
@@ -163,7 +166,7 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
         ),
         Text(
           '${answered.length > 1 ? 'appels pris' : 'appel pris'} en charge'
-          ' · ${_minutes(totalSeconds)} d\'écoute gratuite',
+          ', ${_minutes(totalSeconds)} d\'écoute gratuite',
           style: const TextStyle(fontSize: 15, color: AppColors.muted),
         ),
         const SizedBox(height: 6),
@@ -207,7 +210,7 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
                         ),
                         Text(
                           '${entry.value.length} appel${entry.value.length > 1 ? 's' : ''}'
-                          ' · ${_minutes(secondsOf(entry.value))}',
+                          ', ${_minutes(secondsOf(entry.value))}',
                           style: const TextStyle(
                               fontSize: 14, color: AppColors.muted),
                         ),
@@ -242,7 +245,7 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
                   : '',
               statusLabel: c.inProgress
                   ? 'En cours'
-                  : 'Pris en charge · ${_minutes(c.durationSeconds ?? 0)}',
+                  : 'Pris en charge, ${_minutes(c.durationSeconds ?? 0)}',
               statusColor: c.inProgress ? AppColors.gold : AppColors.teal,
             ),
             const SizedBox(height: 10),
@@ -258,17 +261,10 @@ class _AdminEmergencyCallsScreenState extends State<AdminEmergencyCallsScreen> {
   }
 
   Widget _periodChip(String label, _Period value) {
-    final selected = _period == value;
-    return ChoiceChip(
-      label: Text(label),
-      selected: selected,
-      selectedColor: AppColors.teal,
-      showCheckmark: false,
-      labelStyle: TextStyle(
-        color: selected ? Colors.white : AppColors.text,
-        fontWeight: FontWeight.w700,
-      ),
-      onSelected: (_) => setState(() {
+    return AppTab(
+      label: label,
+      selected: _period == value,
+      onTap: () => setState(() {
         _period = value;
         _page = 0;
       }),

@@ -96,7 +96,7 @@ class _AdminShellState extends State<AdminShell> {
                 side: BorderSide(color: AppColors.background, width: 5),
               ),
               tooltip: _pendingValidations > 0
-                  ? 'Validations · $_pendingValidations en attente'
+                  ? 'Validations, $_pendingValidations en attente'
                   : 'Validations',
               child: Badge(
                 isLabelVisible: _pendingValidations > 0,
