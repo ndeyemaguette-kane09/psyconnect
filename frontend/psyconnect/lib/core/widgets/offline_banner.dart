@@ -31,7 +31,7 @@ class OfflineBanner extends StatelessWidget {
                       const SizedBox(width: 10),
                       Expanded(
                         child: Text(
-                          'Hors connexion · dernières données enregistrées',
+                          'Hors connexion, dernières données enregistrées',
                           style: Theme.of(context).textTheme.bodySmall?.copyWith(
                                 color: AppColors.warning,
                                 fontWeight: FontWeight.w600,

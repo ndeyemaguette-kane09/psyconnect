@@ -324,15 +324,10 @@ class AppPill extends StatelessWidget {
     return Row(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (icon != null)
-          Icon(icon, size: dense ? 13 : 15, color: color)
-        else
-          Container(
-            width: dense ? 6 : 7,
-            height: dense ? 6 : 7,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-        SizedBox(width: dense ? 5 : 7),
+        if (icon != null) ...[
+          Icon(icon, size: dense ? 13 : 15, color: color),
+          SizedBox(width: dense ? 5 : 7),
+        ],
         Text(
           label,
           style: TextStyle(
@@ -793,32 +788,69 @@ class AlertBlock extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.fromLTRB(14, 13, 14, 13),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: AppColors.alert,
-        borderRadius: BorderRadius.circular(6),
+        color: AppColors.white,
+        borderRadius: BorderRadius.circular(AppRadius.md),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.only(top: 1),
-            child: Icon(Icons.warning_amber_rounded,
-                color: Colors.white, size: 19),
-          ),
-          const SizedBox(width: 10),
+          const Icon(Icons.warning_amber_rounded,
+              color: AppColors.danger, size: 22),
+          const SizedBox(width: 12),
           Expanded(
             child: Text(
               text,
               style: const TextStyle(
-                fontSize: 14.5,
+                fontSize: 15,
                 fontWeight: FontWeight.w700,
-                color: Colors.white,
-                height: 1.4,
+                color: AppColors.danger,
+                height: 1.45,
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class AppTab extends StatelessWidget {
+  const AppTab({
+    super.key,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return InkWell(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 2),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          border: Border(
+            bottom: BorderSide(
+              color: selected ? AppColors.teal : Colors.transparent,
+              width: 2.5,
+            ),
+          ),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? AppColors.text : AppColors.muted,
+            fontSize: 15,
+            fontWeight: selected ? FontWeight.w800 : FontWeight.w600,
+          ),
+        ),
       ),
     );
   }
