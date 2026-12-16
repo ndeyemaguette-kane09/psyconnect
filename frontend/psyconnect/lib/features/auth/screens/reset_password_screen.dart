@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_colors.dart';
+
 import '../providers/auth_provider.dart';
 import '../widgets/error_banner.dart';
 import 'login_screen.dart';
@@ -54,7 +56,7 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Nouveau mot de passe')),
+      appBar: AppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -64,13 +66,19 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Vérification',
-                  style: Theme.of(context).textTheme.displayMedium,
+                  'Nouveau mot de passe',
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.text,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
-                  'Code envoyé à ${widget.email}, valable 15 min. Pensez aux spams.',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  'Code envoyé à ${widget.email}, valable 15 min. '
+                  'Pensez à regarder dans vos spams.',
+                  style: const TextStyle(
+                      fontSize: 16, height: 1.45, color: AppColors.muted),
                 ),
                 const SizedBox(height: 28),
                 if (auth.errorMessage != null) ...[
@@ -83,7 +91,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   maxLength: 6,
                   decoration: const InputDecoration(
                     labelText: 'Code à 6 chiffres',
-                    prefixIcon: Icon(Icons.pin_outlined),
                     counterText: '',
                   ),
                   validator: (value) {
@@ -101,7 +108,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   obscureText: _obscurePassword,
                   decoration: InputDecoration(
                     labelText: 'Nouveau mot de passe',
-                    prefixIcon: const Icon(Icons.lock_outline),
                     suffixIcon: IconButton(
                       icon: Icon(_obscurePassword
                           ? Icons.visibility_outlined
@@ -124,7 +130,6 @@ class _ResetPasswordScreenState extends State<ResetPasswordScreen> {
                   obscureText: _obscurePassword,
                   decoration: const InputDecoration(
                     labelText: 'Confirmer le mot de passe',
-                    prefixIcon: Icon(Icons.lock_outline),
                   ),
                   validator: (value) {
                     if (value != _passwordController.text) {

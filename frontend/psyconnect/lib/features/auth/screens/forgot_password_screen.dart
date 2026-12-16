@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
+import '../../../core/theme/app_colors.dart';
+
 import '../providers/auth_provider.dart';
 import '../widgets/error_banner.dart';
 import 'reset_password_screen.dart';
@@ -42,7 +44,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final auth = context.watch<AuthProvider>();
 
     return Scaffold(
-      appBar: AppBar(title: const Text('Mot de passe oublié')),
+      appBar: AppBar(),
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
@@ -52,13 +54,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Recevoir un code',
-                  style: Theme.of(context).textTheme.displayMedium,
+                  'Mot de passe oublié',
+                  style: const TextStyle(
+                    fontSize: 30,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.text,
+                  ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 6),
                 Text(
-                  'Recevez un code par email pour changer de mot de passe.',
-                  style: Theme.of(context).textTheme.bodySmall,
+                  'Recevez un code par e-mail pour choisir un nouveau mot de passe.',
+                  style: const TextStyle(fontSize: 16, color: AppColors.muted),
                 ),
                 const SizedBox(height: 28),
                 if (auth.errorMessage != null) ...[
@@ -69,8 +75,8 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   controller: _emailController,
                   keyboardType: TextInputType.emailAddress,
                   decoration: const InputDecoration(
-                    labelText: 'Email',
-                    prefixIcon: Icon(Icons.mail_outline),
+                    labelText: 'E-mail',
+                    hintText: 'vous@exemple.sn',
                   ),
                   validator: (value) {
                     if (value == null || value.trim().isEmpty) {

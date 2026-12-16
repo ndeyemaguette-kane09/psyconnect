@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../../../core/constants/profile_constants.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../../core/widgets/app_ui.dart';
 import '../../home/screens/home_screen.dart';
 import '../models/auth_models.dart';
 import '../models/user_role.dart';
@@ -284,7 +285,7 @@ class _StepIndicator extends StatelessWidget {
   Widget build(BuildContext context) {
     Widget bar(bool on) => Expanded(
           child: Container(
-            height: 6,
+            height: 4,
             decoration: BoxDecoration(
               color: on ? AppColors.teal : AppColors.border,
               borderRadius: BorderRadius.circular(3),
@@ -296,19 +297,19 @@ class _StepIndicator extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            currentStep == 0
+                ? 'Étape 1 sur 2, votre compte'
+                : 'Étape 2 sur 2, votre profil',
+            style: const TextStyle(fontSize: 14, color: AppColors.muted),
+          ),
+          const SizedBox(height: 10),
           Row(
             children: [
               bar(true),
               const SizedBox(width: 6),
               bar(currentStep >= 1),
             ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            currentStep == 0
-                ? 'Étape 1 sur 2 · Votre compte'
-                : 'Étape 2 sur 2 · Votre profil',
-            style: const TextStyle(fontSize: 14, color: AppColors.muted),
           ),
         ],
       ),
@@ -602,42 +603,70 @@ class _ProfileStep extends StatelessWidget {
               child: Text(
                 'Justificatif de diplôme',
                 style: TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
                   color: AppColors.text,
                 ),
               ),
             ),
+            const SizedBox(height: 8),
+            AppCard(
+              onTap: onPickLicenseDocument,
+              borderColor: licenseDocumentError != null
+                  ? AppColors.danger
+                  : AppColors.border,
+              child: Row(
+                children: [
+                  Icon(
+                    licenseDocumentName == null
+                        ? Icons.upload_file_outlined
+                        : Icons.description_outlined,
+                    color: AppColors.teal,
+                  ),
+                  const SizedBox(width: 14),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          licenseDocumentName ?? 'Ajouter le justificatif',
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 15.5,
+                            fontWeight: FontWeight.w700,
+                            color: AppColors.text,
+                          ),
+                        ),
+                        if (licenseDocumentName != null)
+                          const Text(
+                            'Ajouté',
+                            style: TextStyle(
+                                fontSize: 13.5, color: AppColors.muted),
+                          ),
+                      ],
+                    ),
+                  ),
+                  if (licenseDocumentName != null)
+                    const Text(
+                      'Changer',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.teal,
+                      ),
+                    ),
+                ],
+              ),
+            ),
             const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 4),
+              padding: EdgeInsets.fromLTRB(4, 8, 4, 0),
               child: Text(
                 'PDF ou photo. L\'équipe le vérifie avant d\'ouvrir votre '
                 'profil aux patients.',
                 style: TextStyle(
-                  fontSize: 15,
+                  fontSize: 14,
                   height: 1.45,
                   color: AppColors.muted,
-                ),
-              ),
-            ),
-            const SizedBox(height: 10),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: FilledButton.icon(
-                onPressed: onPickLicenseDocument,
-                style: FilledButton.styleFrom(
-                  backgroundColor: AppColors.white,
-                  foregroundColor: AppColors.text,
-                ),
-                icon: Icon(
-                  licenseDocumentName == null
-                      ? Icons.add_rounded
-                      : Icons.check_rounded,
-                  size: 20,
-                ),
-                label: Text(
-                  licenseDocumentName ?? 'Ajouter le justificatif',
-                  overflow: TextOverflow.ellipsis,
                 ),
               ),
             ),

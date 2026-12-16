@@ -11,6 +11,8 @@ void main() {
   testWidgets('Affiche le splash quand aucune session n\'est active',
       (WidgetTester tester) async {
     await tester.pumpWidget(const PsyConnectApp());
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pumpAndSettle();
 
     expect(find.text('Je cherche\nun psychologue'), findsOneWidget);
@@ -19,11 +21,15 @@ void main() {
 
   testWidgets('Le bouton "patient" ouvre l\'inscription', (tester) async {
     await tester.pumpWidget(const PsyConnectApp());
+    await tester.runAsync(
+        () => Future<void>.delayed(const Duration(milliseconds: 300)));
     await tester.pumpAndSettle();
 
+    await tester.ensureVisible(find.text('Je cherche\nun psychologue'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Je cherche\nun psychologue'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Étape 1 sur 2 · Votre compte'), findsOneWidget);
+    expect(find.text('Étape 1 sur 2, votre compte'), findsOneWidget);
   });
 }
