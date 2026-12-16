@@ -237,7 +237,7 @@ class _PsychologistMessagesTabState extends State<PsychologistMessagesTab>
                         _ConversationRow(
                           title: _displayName(patient),
                           preview: patient.anonymousMode
-                              ? 'Patient anonyme · aucun message'
+                              ? 'Patient anonyme, aucun message'
                               : null,
                           time: null,
                           unreadCount: 0,

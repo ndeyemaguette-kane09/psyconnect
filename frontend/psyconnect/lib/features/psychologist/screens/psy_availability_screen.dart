@@ -122,6 +122,55 @@ class _PsyAvailabilityScreenState extends State<PsyAvailabilityScreen> {
     }
   }
 
+  String _durationLabel(int minutes) {
+    final i = _durations.indexOf(minutes);
+    return i == -1 ? '$minutes min' : _durationLabels[i];
+  }
+
+  Future<void> _pickDuration() async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(8, 18, 8, 16),
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Durée d\'une consultation',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+            for (var i = 0; i < _durations.length; i++)
+              ListTile(
+                title: Text(
+                  _durationLabels[i],
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: _durations[i] == _slotDurationMinutes
+                        ? FontWeight.w800
+                        : FontWeight.w500,
+                  ),
+                ),
+                trailing: _durations[i] == _slotDurationMinutes
+                    ? const Icon(Icons.check_rounded, color: AppColors.teal)
+                    : null,
+                onTap: () => Navigator.of(context).pop(_durations[i]),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) {
+      setState(() => _slotDurationMinutes = picked);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -193,35 +242,40 @@ class _PsyAvailabilityScreenState extends State<PsyAvailabilityScreen> {
         const SizedBox(height: 10),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 4),
-          child: Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: List.generate(_durations.length, (i) {
-              final dur = _durations[i];
-              final selected = dur == _slotDurationMinutes;
-              return Material(
-                color: selected ? AppColors.teal : AppColors.sand,
-                shape: const StadiumBorder(),
-                child: InkWell(
-                  customBorder: const StadiumBorder(),
-                  onTap: () => setState(() => _slotDurationMinutes = dur),
-                  child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 16, vertical: 9),
-                    child: Text(
-                      _durationLabels[i],
-                      style: TextStyle(
-                        fontSize: 14.5,
-                        fontWeight:
-                            selected ? FontWeight.w700 : FontWeight.w600,
-                        color:
-                            selected ? AppColors.background : AppColors.text,
+          child: Material(
+            color: AppColors.white,
+            borderRadius: BorderRadius.circular(14),
+            child: InkWell(
+              onTap: _pickDuration,
+              borderRadius: BorderRadius.circular(14),
+              child: Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(color: AppColors.border),
+                ),
+                child: Row(
+                  children: [
+                    const Icon(Icons.schedule_rounded,
+                        color: AppColors.teal, size: 20),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        _durationLabel(_slotDurationMinutes),
+                        style: const TextStyle(
+                          fontSize: 16.5,
+                          fontWeight: FontWeight.w800,
+                          color: AppColors.text,
+                        ),
                       ),
                     ),
-                  ),
+                    const Icon(Icons.keyboard_arrow_down_rounded,
+                        color: AppColors.muted),
+                  ],
                 ),
-              );
-            }),
+              ),
+            ),
           ),
         ),
         const SizedBox(height: 24),
@@ -314,7 +368,7 @@ class _DayRow extends StatelessWidget {
                     ),
                     Text(
                       enabled
-                          ? '$startHour h – $endHour h · $slotCount créneau'
+                          ? '$startHour h – $endHour h, $slotCount créneau'
                               '${slotCount > 1 ? 'x' : ''}'
                           : 'Fermé',
                       style: TextStyle(

@@ -91,25 +91,25 @@ class _PatientQuestionnairesScreenState
                 child: Column(
                   children: [
                     _TypeOption(
-                      title: 'PHQ-9 · Dépression',
+                      title: 'PHQ-9, dépression',
                       subtitle: '9 questions, environ 3 minutes',
                       onTap: () =>
                           Navigator.of(ctx).pop(QuestionnaireType.PHQ9),
                     ),
                     _TypeOption(
-                      title: 'GAD-7 · Anxiété',
+                      title: 'GAD-7, anxiété',
                       subtitle: '7 questions, environ 2 minutes',
                       onTap: () =>
                           Navigator.of(ctx).pop(QuestionnaireType.GAD7),
                     ),
                     _TypeOption(
-                      title: 'PSS-10 · Stress perçu',
+                      title: 'PSS-10, stress perçu',
                       subtitle: '10 questions, environ 3 minutes',
                       onTap: () =>
                           Navigator.of(ctx).pop(QuestionnaireType.PSS10),
                     ),
                     _TypeOption(
-                      title: 'EPDS · Dépression post-natale',
+                      title: 'EPDS, dépression post-natale',
                       subtitle: '10 questions, pendant la grossesse ou après '
                           'l\'accouchement',
                       onTap: () =>
@@ -491,7 +491,7 @@ class _TrendCard extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          '${last.typeName} · ${last.typeDescription}',
+          '${last.typeName}, ${last.typeDescription.toLowerCase()}',
           style: const TextStyle(
             fontWeight: FontWeight.w800,
             fontSize: 18,
@@ -633,7 +633,7 @@ class _QuestionnaireRow extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    '${q.typeName} · ${q.typeDescription}',
+                    '${q.typeName}, ${q.typeDescription.toLowerCase()}',
                     style: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
@@ -700,19 +700,12 @@ class _SolidLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
-        color: color,
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        text,
-        style: TextStyle(
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-          color: dark ? AppColors.text : Colors.white,
-        ),
+    return Text(
+      text,
+      style: TextStyle(
+        fontSize: 13.5,
+        fontWeight: FontWeight.w800,
+        color: dark ? AppColors.goldDark : color,
       ),
     );
   }

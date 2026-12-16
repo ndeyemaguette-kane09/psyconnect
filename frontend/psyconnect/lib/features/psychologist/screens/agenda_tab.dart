@@ -303,6 +303,7 @@ class _AgendaTabState extends State<AgendaTab>
     }
     return [
       if (next != null) ...[
+        _heading('Prochaine consultation'),
         _NextPanel(
           appointment: next,
           patientName: _displayName(_patientsById[next.patientId]),
@@ -408,7 +409,7 @@ class _AgendaTabState extends State<AgendaTab>
                 children: [
                   for (final v in _AgendaView.values)
                     Padding(
-                      padding: const EdgeInsets.only(right: 8),
+                      padding: const EdgeInsets.only(right: 22),
                       child: _ViewChip(
                         label: v == _AgendaView.pending && pendingCount > 0
                             ? '${v.label} ($pendingCount)'
@@ -506,27 +507,7 @@ class _ViewChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.teal : AppColors.sand,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: selected ? AppColors.background : AppColors.text,
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return AppTab(label: label, selected: selected, onTap: onTap);
   }
 }
 
@@ -537,21 +518,27 @@ class _StatusLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
+    return Text(
+      status == AppointmentStatus.pending ? 'À confirmer' : status.label,
+      style: TextStyle(
         color: _statusColor(status),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        status.label,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-        ),
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
       ),
     );
+  }
+}
+
+String _modality(ConsultationType type) {
+  switch (type) {
+    case ConsultationType.video:
+      return 'en vidéo';
+    case ConsultationType.audio:
+      return 'en audio';
+    case ConsultationType.chat:
+      return 'par écrit';
+    case ConsultationType.physical:
+      return 'au cabinet';
   }
 }
 
@@ -618,99 +605,119 @@ class _NextPanel extends StatelessWidget {
     final days = DateTime(start.year, start.month, start.day)
         .difference(DateTime(now.year, now.month, now.day))
         .inDays;
-    final relative = days <= 0
+    final weekday = _capitalize(_kWeekdayNames[start.weekday - 1]);
+    final dateLabel = days <= 0
         ? "Aujourd'hui"
         : days == 1
             ? 'Demain'
-            : 'Dans $days jours';
+            : '${weekday.substring(0, 3)}. ${start.day} '
+                '${_kMonthNames[start.month - 1]}';
     final isVideo = appointment.consultationType == ConsultationType.video;
 
-    return AppPanel(
+    return AppCard(
+      onTap: onOpen,
+      padding: const EdgeInsets.all(18),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              AppAvatar(name: patientName, size: 52),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      relative,
+                      patientName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Color(0xFFC9DCD2),
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${_capitalize(_kWeekdayNames[start.weekday - 1])} '
-                      '${start.day} ${_kMonthNames[start.month - 1]}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w800,
-                        height: 1.15,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${_hour(start)} – ${_hour(end)}',
-                      style: const TextStyle(
-                        color: Color(0xFFE3EDE7),
                         fontSize: 17,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
                       ),
                     ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Consultation ${_modality(appointment.consultationType)}',
+                      style: const TextStyle(
+                          fontSize: 14.5, color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 3),
+                    _StatusLabel(status: appointment.status),
                   ],
                 ),
               ),
-              AppAvatar(name: patientName, size: 52),
             ],
           ),
-          const SizedBox(height: 14),
-          Text(
-            'Avec $patientName · '
-            '${appointment.consultationType.label.toLowerCase()}',
-            style: const TextStyle(color: Color(0xFFE3EDE7), fontSize: 15.5),
-          ),
-          const SizedBox(height: 14),
+          const SizedBox(height: 16),
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              if (onJoinCall != null)
-                FilledButton.icon(
-                  onPressed: onJoinCall,
-                  icon: Icon(
-                    isVideo ? Icons.videocam_outlined : Icons.call_outlined,
-                    size: 20,
-                  ),
-                  label: Text(isVideo ? 'Rejoindre la visio' : 'Appeler'),
-                  style: FilledButton.styleFrom(
-                    backgroundColor: AppColors.background,
-                    foregroundColor: AppColors.teal,
-                  ),
-                ),
-              TextButton(
-                onPressed: onOpen,
-                style: onJoinCall == null
-                    ? TextButton.styleFrom(
-                        backgroundColor: AppColors.background,
-                        foregroundColor: AppColors.teal,
-                        shape: const StadiumBorder(),
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 18, vertical: 12),
-                      )
-                    : TextButton.styleFrom(
-                        foregroundColor: AppColors.background,
-                      ),
-                child: const Text(
-                  'Voir le détail',
-                  style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
-                ),
+              _InfoChip(icon: Icons.calendar_today_outlined, label: dateLabel),
+              _InfoChip(
+                icon: Icons.schedule_rounded,
+                label: '${_hour(start)} – ${_hour(end)}',
               ),
             ],
+          ),
+          const SizedBox(height: 16),
+          if (onJoinCall != null)
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton.icon(
+                    onPressed: onJoinCall,
+                    icon: Icon(
+                      isVideo ? Icons.videocam_outlined : Icons.call_outlined,
+                      size: 20,
+                    ),
+                    label: Text(isVideo ? 'Rejoindre la visio' : 'Appeler'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                TextButton(onPressed: onOpen, child: const Text('Détail')),
+              ],
+            )
+          else
+            OutlinedButton(
+              onPressed: onOpen,
+              child: const Text('Voir le détail'),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: AppColors.teal),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: const TextStyle(
+              fontSize: 14,
+              fontWeight: FontWeight.w700,
+              color: AppColors.text,
+            ),
           ),
         ],
       ),
@@ -773,10 +780,9 @@ class _RequestCard extends StatelessWidget {
                           ),
                         ),
                         Text(
-                          '${_capitalize(_kWeekdayNames[start.weekday - 1])}, '
-                          '${_hour(start)} · '
-                          '${previous != null ? '${previous.label.toLowerCase()} → ' : ''}'
-                          '${appointment.consultationType.label.toLowerCase()}',
+                          '${_capitalize(_kWeekdayNames[start.weekday - 1])} à '
+                          '${_hour(start)}, '
+                          '${previous != null ? '${previous.label.toLowerCase()} → ${appointment.consultationType.label.toLowerCase()}' : _modality(appointment.consultationType)}',
                           style: const TextStyle(
                             fontSize: 14,
                             color: AppColors.muted,
@@ -878,9 +884,8 @@ class _AgendaRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${_capitalize(_kWeekdayNames[start.weekday - 1])}, '
-                    '${_hour(start)} · '
-                    '${appointment.consultationType.label.toLowerCase()}',
+                    '${_capitalize(_kWeekdayNames[start.weekday - 1])} à '
+                    '${_hour(start)}, ${_modality(appointment.consultationType)}',
                     style: const TextStyle(
                       fontSize: 14,
                       color: AppColors.muted,

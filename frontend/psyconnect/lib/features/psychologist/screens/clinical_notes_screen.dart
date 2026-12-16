@@ -222,7 +222,7 @@ class _NoteCard extends StatelessWidget {
     final time = d.minute == 0
         ? '${d.hour} h'
         : '${d.hour} h ${d.minute.toString().padLeft(2, '0')}';
-    final dateLabel = '${d.day} ${_kMonths[d.month - 1]} ${d.year} · $time';
+    final dateLabel = '${d.day} ${_kMonths[d.month - 1]} ${d.year} à $time';
 
     return Material(
       color: AppColors.white,

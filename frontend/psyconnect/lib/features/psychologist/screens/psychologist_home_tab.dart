@@ -23,7 +23,9 @@ import '../../patient/services/psychologist_service.dart';
 import '../utils/patient_name.dart';
 
 class PsychologistHomeTab extends StatefulWidget {
-  const PsychologistHomeTab({super.key});
+  const PsychologistHomeTab({super.key, this.onOpenAgenda});
+
+  final VoidCallback? onOpenAgenda;
 
   @override
   State<PsychologistHomeTab> createState() => _PsychologistHomeTabState();
@@ -295,9 +297,11 @@ class _PsychologistHomeTabState extends State<PsychologistHomeTab>
   @override
   Widget build(BuildContext context) {
     final session = context.watch<AuthProvider>().session;
-    final firstName = _me != null && _me!.firstName.trim().isNotEmpty
-        ? _me!.firstName.trim()
-        : (session?.pseudo ?? '');
+    final fullName = _me == null
+        ? ''
+        : '${_me!.firstName} ${_me!.lastName}'.trim();
+    final displayName =
+        fullName.isNotEmpty ? fullName : (session?.pseudo ?? '');
     final profileId = session?.profileId;
     final next = _nextAppointment;
     final pending = _pendingRequests;
@@ -312,9 +316,7 @@ class _PsychologistHomeTabState extends State<PsychologistHomeTab>
         padding: EdgeInsets.zero,
         children: [
           _PsyHero(
-            firstName: firstName,
-            specialty: _me?.specialty,
-            verified: _me?.profileVerified ?? false,
+            name: displayName,
             broadcastCount: _newBroadcastCount,
             notifCount: _unreadNotifCount,
             onOpenAnnouncements: _openAnnouncements,
@@ -350,9 +352,15 @@ class _PsychologistHomeTabState extends State<PsychologistHomeTab>
                   )
                 else ...[
                   if (next != null) ...[
+                    const SectionHeader(
+                      title: 'Prochaine consultation',
+                      padding: EdgeInsets.symmetric(horizontal: 4),
+                    ),
+                    const SizedBox(height: 10),
                     _NextConsultationPanel(
                       appointment: next,
                       patientName: _patientName(next.patientId),
+                      onOpen: widget.onOpenAgenda,
                     ),
                     const SizedBox(height: 24),
                   ],
@@ -432,7 +440,11 @@ class _PsychologistHomeTabState extends State<PsychologistHomeTab>
                               color: AppColors.text,
                             ),
                           ),
-                          const TextSpan(text: ' prévue(s), '),
+                          TextSpan(
+                            text: _thisWeekCount <= 1
+                                ? ' prévue cette semaine, '
+                                : ' prévues cette semaine, ',
+                          ),
                           TextSpan(
                             text: _activePatientsCount <= 1
                                 ? '$_activePatientsCount patient'
@@ -444,9 +456,9 @@ class _PsychologistHomeTabState extends State<PsychologistHomeTab>
                           ),
                           TextSpan(
                             text: _me?.rating != null && _me!.rating! > 0
-                                ? ' suivi(s), note moyenne de '
+                                ? '${_activePatientsCount <= 1 ? ' suivi' : ' suivis'}, note moyenne de '
                                     '${_me!.rating!.toStringAsFixed(1).replaceAll('.', ',')}.'
-                                : ' suivi(s), pas encore d\'avis reçu.',
+                                : '${_activePatientsCount <= 1 ? ' suivi' : ' suivis'}, pas encore d\'avis reçu.',
                           ),
                         ],
                       ),
@@ -466,29 +478,20 @@ const _weekdays = [
   'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche',
 ];
 
-const _monthNames = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
-];
-
 String _hour(DateTime d) => d.minute == 0
     ? '${d.hour} h'
     : '${d.hour} h ${d.minute.toString().padLeft(2, '0')}';
 
 class _PsyHero extends StatelessWidget {
   const _PsyHero({
-    required this.firstName,
-    required this.specialty,
-    required this.verified,
+    required this.name,
     required this.broadcastCount,
     required this.notifCount,
     required this.onOpenAnnouncements,
     required this.onOpenNotifications,
   });
 
-  final String firstName;
-  final String? specialty;
-  final bool verified;
+  final String name;
   final int broadcastCount;
   final int notifCount;
   final VoidCallback onOpenAnnouncements;
@@ -496,67 +499,33 @@ class _PsyHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final hour = now.hour;
-    final greeting = hour < 12
-        ? 'Bonjour'
-        : hour < 18
-            ? 'Bon après-midi'
-            : 'Bonsoir';
-
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 12, 0),
+        padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
+            AppAvatar(name: name, size: 44),
+            const SizedBox(width: 10),
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${_weekdays[now.weekday - 1]} ${now.day} '
-                      '${_monthNames[now.month - 1]}',
-                      style:
-                          const TextStyle(fontSize: 15, color: AppColors.muted),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    name,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.w800,
+                      color: AppColors.text,
                     ),
-                    const SizedBox(height: 6),
-                    Text(
-                      firstName.isEmpty ? greeting : '$greeting $firstName',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .displayLarge
-                          ?.copyWith(fontSize: 30),
-                    ),
-                    const SizedBox(height: 6),
-                    Text.rich(
-                      TextSpan(
-                        style: const TextStyle(
-                            fontSize: 15, color: AppColors.muted),
-                        children: [
-                          if (specialty?.isNotEmpty ?? false)
-                            TextSpan(text: specialty),
-                          if (verified) ...[
-                            if (specialty?.isNotEmpty ?? false)
-                              const TextSpan(text: ' · '),
-                            const TextSpan(
-                              text: 'profil vérifié',
-                              style: TextStyle(
-                                color: AppColors.teal,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                          ],
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
+                  ),
+                  const Text(
+                    'Psychologue',
+                    style: TextStyle(fontSize: 14, color: AppColors.muted),
+                  ),
+                ],
               ),
             ),
             _PsyHeroButton(
@@ -660,20 +629,12 @@ class _EmergencyRow extends StatelessWidget {
                         ),
                         if (active) ...[
                           const SizedBox(width: 8),
-                          Container(
-                            padding: const EdgeInsets.symmetric(
-                                horizontal: 8, vertical: 3),
-                            decoration: BoxDecoration(
+                          const Text(
+                            'Actif',
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w800,
                               color: AppColors.alert,
-                              borderRadius: BorderRadius.circular(6),
-                            ),
-                            child: const Text(
-                              'Actif',
-                              style: TextStyle(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w800,
-                                color: Colors.white,
-                              ),
                             ),
                           ),
                         ],
@@ -687,7 +648,7 @@ class _EmergencyRow extends StatelessWidget {
                               ? (offersFreeSessions
                                   ? 'Visible dans l\'aide immédiate, séance gratuite'
                                   : 'Vous apparaissez dans l\'aide immédiate')
-                              : 'Activez pour apparaître dans l\'aide immédiate',
+                              : 'Pour apparaître dans l\'aide immédiate',
                       style: const TextStyle(
                         fontSize: 14,
                         color: AppColors.muted,
@@ -758,7 +719,7 @@ class _ApprovalStatusBanner extends StatelessWidget {
                 if (rejected) ...[
                   const SizedBox(height: 4),
                   const Text(
-                    '$_adminEmail · $_adminPhone',
+                    '$_adminEmail, $_adminPhone',
                     style: TextStyle(
                       color: Colors.white,
                       fontSize: 14,
@@ -775,14 +736,34 @@ class _ApprovalStatusBanner extends StatelessWidget {
   }
 }
 
+const _monthShort = [
+  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
+  'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+];
+
+String _modality(ConsultationType type) {
+  switch (type) {
+    case ConsultationType.video:
+      return 'en vidéo';
+    case ConsultationType.audio:
+      return 'en audio';
+    case ConsultationType.chat:
+      return 'par écrit';
+    case ConsultationType.physical:
+      return 'au cabinet';
+  }
+}
+
 class _NextConsultationPanel extends StatelessWidget {
   const _NextConsultationPanel({
     required this.appointment,
     required this.patientName,
+    this.onOpen,
   });
 
   final Appointment appointment;
   final String patientName;
+  final VoidCallback? onOpen;
 
   @override
   Widget build(BuildContext context) {
@@ -791,67 +772,119 @@ class _NextConsultationPanel extends StatelessWidget {
     final days = DateTime(start.year, start.month, start.day)
         .difference(DateTime(now.year, now.month, now.day))
         .inDays;
-    final relative = days <= 0
-        ? "aujourd'hui"
-        : days == 1
-            ? 'demain'
-            : 'dans $days jours';
+    final isToday = days <= 0;
+    final title = isToday
+        ? "Aujourd'hui, ${_hour(start)}"
+        : '${_weekdays[start.weekday - 1]} ${start.day} '
+            '${_monthShort[start.month - 1]}, ${_hour(start)}';
+    final isCall = appointment.consultationType == ConsultationType.video ||
+        appointment.consultationType == ConsultationType.audio;
+    final callOpen = isToday &&
+        isCall &&
+        appointment.status == AppointmentStatus.confirmed &&
+        now.isAfter(start.subtract(const Duration(minutes: 10)));
+    final status = appointment.status == AppointmentStatus.pending
+        ? 'À confirmer'
+        : callOpen
+            ? 'Appel ouvert'
+            : 'Confirmée';
+    final statusColor = appointment.status == AppointmentStatus.pending
+        ? AppColors.goldDark
+        : AppColors.teal;
 
-    return AppPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return AppCard(
+      onTap: onOpen,
+      padding: const EdgeInsets.all(14),
+      child: Row(
         children: [
-          Text(
-            'Votre prochaine consultation, $relative',
-            style: const TextStyle(
-              color: Color(0xFFC9DCD2),
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
+          Container(
+            width: 50,
+            height: 58,
+            decoration: const BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(25),
+                bottom: Radius.circular(8),
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 4),
+                Text(
+                  '${start.day}',
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.teal,
+                    height: 1,
+                  ),
+                ),
+                Text(
+                  _monthShort[start.month - 1],
+                  style: const TextStyle(fontSize: 12, color: AppColors.teal),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              AppAvatar(name: patientName, size: 58),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${_weekdays[start.weekday - 1]} ${start.day} '
-                      '${_monthNames[start.month - 1]}, ${_hour(start)}',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.text,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '$patientName, ${_modality(appointment.consultationType)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  status,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: statusColor,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          if (callOpen && onOpen != null)
+            Material(
+              color: AppColors.teal,
+              shape: const StadiumBorder(),
+              child: InkWell(
+                onTap: onOpen,
+                customBorder: const StadiumBorder(),
+                child: const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 9),
+                  child: Text(
+                    'Rejoindre',
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
                     ),
-                    const SizedBox(height: 3),
-                    Text(
-                      '$patientName · ${appointment.consultationType.label}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFE3EDE7),
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      appointment.status.label,
-                      style: const TextStyle(
-                        color: Color(0xFFC9DCD2),
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
               ),
-            ],
-          ),
+            )
+          else
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.muted, size: 22),
         ],
       ),
     );
@@ -899,8 +932,8 @@ class _RequestCard extends StatelessWidget {
                     ),
                     Text(
                       'Demande pour ${_weekdays[start.weekday - 1].toLowerCase()} '
-                      '${start.day}, ${_hour(start)} · '
-                      '${appointment.consultationType.label}',
+                      '${start.day}, à ${_hour(start)}, '
+                      '${_modality(appointment.consultationType)}',
                       style: const TextStyle(
                         fontSize: 14,
                         color: AppColors.muted,
@@ -989,19 +1022,12 @@ class _TodayRow extends StatelessWidget {
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
+          Text(
+            status.label,
+            style: TextStyle(
               color: solid,
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              status.label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],

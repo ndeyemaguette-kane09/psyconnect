@@ -167,7 +167,7 @@ class _PatientsTabState extends State<PatientsTab>
                 padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
                 child: Text(
                   '${_patients.length} patient${_patients.length > 1 ? 's' : ''}'
-                  ' · $followedCount suivi${followedCount > 1 ? 's' : ''}',
+                  ', dont $followedCount suivi${followedCount > 1 ? 's' : ''}',
                   style: const TextStyle(fontSize: 15.5, color: AppColors.muted),
                 ),
               ),
@@ -301,7 +301,7 @@ class _PatientRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '$count consultation${count > 1 ? 's' : ''} · dernière le '
+                    '$count consultation${count > 1 ? 's' : ''}, la dernière le '
                     '${last.day} ${_kMonthShort[last.month - 1]}',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
@@ -455,7 +455,7 @@ class _PatientPageState extends State<_PatientPage> {
                       const SizedBox(height: 2),
                       Text(
                         'Patient depuis ${_kMonthNames[first.month - 1]} '
-                        '${first.year} · $count consultation'
+                        '${first.year}, $count consultation'
                         '${count > 1 ? 's' : ''}',
                         style: const TextStyle(
                             fontSize: 15, color: AppColors.muted),
@@ -744,7 +744,7 @@ class _VisitRow extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  '${_kWeekdayNames[start.weekday - 1]}, ${_hour(start)} · '
+                  '${_kWeekdayNames[start.weekday - 1]} à ${_hour(start)}, '
                   '${appointment.consultationType.label.toLowerCase()}',
                   style: const TextStyle(
                     fontSize: 15.5,
@@ -761,19 +761,12 @@ class _VisitRow extends StatelessWidget {
             ),
           ),
           const SizedBox(width: 8),
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-            decoration: BoxDecoration(
+          Text(
+            appointment.status.label,
+            style: TextStyle(
               color: _statusColor(appointment.status),
-              borderRadius: BorderRadius.circular(6),
-            ),
-            child: Text(
-              appointment.status.label,
-              style: const TextStyle(
-                color: Colors.white,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
+              fontSize: 14,
+              fontWeight: FontWeight.w800,
             ),
           ),
         ],

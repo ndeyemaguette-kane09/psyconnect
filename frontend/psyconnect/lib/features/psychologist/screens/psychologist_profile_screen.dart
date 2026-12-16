@@ -129,8 +129,8 @@ class _PsychologistProfileScreenState
     final name = me != null ? me.fullName : (session?.pseudo ?? '');
     final subtitle = [
       if (me != null && me.specialty.trim().isNotEmpty) me.specialty.trim(),
-      if (me?.city?.trim().isNotEmpty ?? false) me!.city!.trim(),
-    ].join(' · ');
+      if (me?.city?.trim().isNotEmpty ?? false) 'à ${me!.city!.trim()}',
+    ].join(', ');
     final bio = me?.bio?.trim() ?? '';
 
     return Scaffold(
@@ -185,7 +185,7 @@ class _PsychologistProfileScreenState
                     if (me?.rating != null && me!.rating! > 0)
                       Text(
                         '${me.rating!.toStringAsFixed(1).replaceAll('.', ',')}'
-                        ' sur 5 · ${me.totalReviews ?? 0} avis',
+                        ' sur 5 (${me.totalReviews ?? 0} avis)',
                         style: const TextStyle(
                             fontSize: 15, color: AppColors.muted),
                       ),

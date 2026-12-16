@@ -149,7 +149,7 @@ class _PsyTransactionHistoryScreenState
                 padding: const EdgeInsets.fromLTRB(4, 4, 4, 0),
                 child: Text(
                   '${_transactions.length} paiement'
-                  '${_transactions.length > 1 ? 's' : ''} · '
+                  '${_transactions.length > 1 ? 's' : ''}, '
                   '${_formatXof(totalNet)} F nets',
                   style:
                       const TextStyle(fontSize: 15.5, color: AppColors.muted),
@@ -254,7 +254,7 @@ class _TransactionRow extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Séance du ${formatDate(transaction.appointmentStartTime)} · '
+                  'Séance du ${formatDate(transaction.appointmentStartTime)}, '
                   '${formatXof(transaction.grossAmount)} F moins $rate %',
                   style:
                       const TextStyle(fontSize: 13.5, color: AppColors.muted),
@@ -275,21 +275,12 @@ class _TransactionRow extends StatelessWidget {
                 ),
               ),
               if (_isRefunded)
-                Container(
-                  margin: const EdgeInsets.only(top: 4),
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-                  decoration: BoxDecoration(
+                const Text(
+                  'Remboursé',
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w800,
                     color: AppColors.muted,
-                    borderRadius: BorderRadius.circular(6),
-                  ),
-                  child: const Text(
-                    'Remboursé',
-                    style: TextStyle(
-                      fontSize: 12.5,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
                   ),
                 ),
             ],

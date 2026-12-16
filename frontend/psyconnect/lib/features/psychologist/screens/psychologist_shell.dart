@@ -288,12 +288,12 @@ class _PsychologistShellState extends State<PsychologistShell>
 
   @override
   Widget build(BuildContext context) {
-    const tabs = [
-      PsychologistHomeTab(),
-      AgendaTab(),
-      PatientsTab(),
-      PsychologistMessagesTab(),
-      PsychologistStatsTab(),
+    final tabs = [
+      PsychologistHomeTab(onOpenAgenda: () => _selectTab(1)),
+      const AgendaTab(),
+      const PatientsTab(),
+      const PsychologistMessagesTab(),
+      const PsychologistStatsTab(),
     ];
 
     return Scaffold(

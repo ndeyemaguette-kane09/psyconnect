@@ -30,6 +30,8 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
   bool _loading = true;
   String? _error;
   PsychologistWallet? _wallet;
+  List<PaymentTransaction> _payments = [];
+  int _tab = 0;
 
   @override
   void initState() {
@@ -45,8 +47,17 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
     try {
       final wallet =
           await _paymentService.getPsychologistWallet(widget.psychologistId);
+      List<PaymentTransaction> payments = [];
+      try {
+        payments = await _paymentService
+            .getTransactionsByPsychologistId(widget.psychologistId);
+        payments.sort((a, b) => b.paidAt.compareTo(a.paidAt));
+      } catch (_) {}
       if (!mounted) return;
-      setState(() => _wallet = wallet);
+      setState(() {
+        _wallet = wallet;
+        _payments = payments;
+      });
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -76,8 +87,6 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
     if (result == true) await _load();
   }
 
-  final _withdrawalsKey = GlobalKey();
-
   void _openPayments() {
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -85,16 +94,6 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
           psychologistId: widget.psychologistId,
         ),
       ),
-    );
-  }
-
-  void _showWithdrawals() {
-    final ctx = _withdrawalsKey.currentContext;
-    if (ctx == null) return;
-    Scrollable.ensureVisible(
-      ctx,
-      duration: const Duration(milliseconds: 300),
-      curve: Curves.easeOut,
     );
   }
 
@@ -117,13 +116,25 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
               amount: formatAmount(balance),
               loading: _loading,
             ),
-            const SizedBox(height: 10),
-            if (wallet != null)
-              Text(
-                'Commission PsyConnect : '
-                '${wallet.commissionRatePercent.toStringAsFixed(0)} %',
-                style: const TextStyle(fontSize: 14.5, color: AppColors.muted),
-              ),
+            const SizedBox(height: 14),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    wallet == null
+                        ? ''
+                        : 'Commission PsyConnect : '
+                            '${wallet.commissionRatePercent.toStringAsFixed(0)} %',
+                    style: const TextStyle(
+                        fontSize: 14.5, color: AppColors.muted),
+                  ),
+                ),
+                FilledButton(
+                  onPressed: canWithdraw ? _openWithdraw : null,
+                  child: const Text('Retirer'),
+                ),
+              ],
+            ),
             if (_error != null) ...[
               const SizedBox(height: 16),
               AppCard(
@@ -144,33 +155,6 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
                 ),
               ),
             ],
-            const SizedBox(height: 26),
-            Row(
-              children: [
-                Expanded(
-                  child: _WalletAction(
-                    icon: Icons.arrow_upward_rounded,
-                    label: 'Retirer',
-                    primary: true,
-                    onTap: canWithdraw ? _openWithdraw : null,
-                  ),
-                ),
-                Expanded(
-                  child: _WalletAction(
-                    icon: Icons.arrow_downward_rounded,
-                    label: 'Paiements reçus',
-                    onTap: _openPayments,
-                  ),
-                ),
-                Expanded(
-                  child: _WalletAction(
-                    icon: Icons.history_rounded,
-                    label: 'Mes retraits',
-                    onTap: _showWithdrawals,
-                  ),
-                ),
-              ],
-            ),
             if (!_loading && _error == null && balance <= 0) ...[
               const SizedBox(height: 14),
               const Text(
@@ -182,6 +166,65 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
                 ),
               ),
             ],
+            const SizedBox(height: 22),
+            Row(
+              children: [
+                AppTab(
+                  label: 'Paiements reçus',
+                  selected: _tab == 0,
+                  onTap: () => setState(() => _tab = 0),
+                ),
+                const SizedBox(width: 22),
+                AppTab(
+                  label: 'Mes retraits',
+                  selected: _tab == 1,
+                  onTap: () => setState(() => _tab = 1),
+                ),
+              ],
+            ),
+            const SizedBox(height: 14),
+            if (_tab == 0) ...[
+              if (_payments.isEmpty)
+                const Text(
+                  'Aucun paiement reçu pour l\'instant.',
+                  style: TextStyle(fontSize: 15.5, color: AppColors.muted),
+                )
+              else ...[
+                AppCard(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                  child: Column(
+                    children: [
+                      for (final p in _payments.take(5))
+                        _PaymentRow(payment: p),
+                    ],
+                  ),
+                ),
+                if (_payments.length > 5)
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton(
+                      onPressed: _openPayments,
+                      child: Text('Voir les ${_payments.length} paiements'),
+                    ),
+                  ),
+              ],
+            ] else if (wallet == null || wallet.withdrawals.isEmpty)
+              const Text(
+                'Aucun retrait pour l\'instant.',
+                style: TextStyle(fontSize: 15.5, color: AppColors.muted),
+              )
+            else
+              AppCard(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+                child: Column(
+                  children: [
+                    for (final w in wallet.withdrawals)
+                      _WithdrawalRow(withdrawal: w),
+                  ],
+                ),
+              ),
             if (wallet != null) ...[
               const SizedBox(height: 30),
               const Text(
@@ -203,33 +246,6 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
                 value: wallet.totalWithdrawn,
               ),
             ],
-            const SizedBox(height: 30),
-            Text(
-              'Mes retraits',
-              key: _withdrawalsKey,
-              style: const TextStyle(
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-                color: AppColors.text,
-              ),
-            ),
-            const SizedBox(height: 10),
-            if (wallet == null || wallet.withdrawals.isEmpty)
-              const Text(
-                'Aucun retrait pour l\'instant.',
-                style: TextStyle(fontSize: 15.5, color: AppColors.muted),
-              )
-            else
-              AppCard(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                child: Column(
-                  children: [
-                    for (final w in wallet.withdrawals)
-                      _WithdrawalRow(withdrawal: w),
-                  ],
-                ),
-              ),
           ],
         ),
       ),
@@ -237,55 +253,56 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
   }
 }
 
-class _WalletAction extends StatelessWidget {
-  const _WalletAction({
-    required this.icon,
-    required this.label,
-    required this.onTap,
-    this.primary = false,
-  });
+class _PaymentRow extends StatelessWidget {
+  const _PaymentRow({required this.payment});
 
-  final IconData icon;
-  final String label;
-  final VoidCallback? onTap;
-  final bool primary;
+  final PaymentTransaction payment;
+
+  static const _months = [
+    'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
+    'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
+  ];
 
   @override
   Widget build(BuildContext context) {
-    final enabled = onTap != null;
-    final bg = primary
-        ? (enabled ? AppColors.text : AppColors.borderStrong)
-        : AppColors.white;
-    final ink = primary ? AppColors.background : AppColors.text;
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(20),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(vertical: 4),
-        child: Column(
-          children: [
-            Container(
-              width: 58,
-              height: 58,
-              decoration: BoxDecoration(
-                color: bg,
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: Icon(icon, color: ink, size: 24),
+    final refunded = payment.status == PaymentStatus.refunded;
+    final d = payment.appointmentStartTime ?? payment.paidAt;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Icon(Icons.arrow_downward_rounded,
+              size: 21, color: refunded ? AppColors.muted : AppColors.teal),
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Séance du ${d.day} ${_months[d.month - 1]}',
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: AppColors.text,
+                  ),
+                ),
+                if (refunded)
+                  const Text(
+                    'Remboursée au patient',
+                    style: TextStyle(fontSize: 13.5, color: AppColors.muted),
+                  ),
+              ],
             ),
-            const SizedBox(height: 8),
-            Text(
-              label,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                fontSize: 13.5,
-                fontWeight: primary ? FontWeight.w800 : FontWeight.w700,
-                color: AppColors.text,
-              ),
+          ),
+          Text(
+            '${refunded ? '−' : '+'} ${formatAmount(payment.netAmount)} F',
+            style: TextStyle(
+              fontSize: 16,
+              fontWeight: FontWeight.w800,
+              color: refunded ? AppColors.muted : AppColors.teal,
             ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -362,8 +379,8 @@ class _WithdrawalRow extends StatelessWidget {
               children: [
                 Text(
                   method == null
-                      ? 'Retrait · ${withdrawal.method}'
-                      : 'Retrait · ${method.label}',
+                      ? 'Retrait ${withdrawal.method}'
+                      : 'Retrait ${method.label}',
                   style: const TextStyle(
                     fontWeight: FontWeight.w700,
                     fontSize: 16,
@@ -696,11 +713,11 @@ class _PayoutOption extends StatelessWidget {
   String get _subtitle {
     switch (method) {
       case WithdrawalMethod.wave:
-        return 'Transfert mobile · sous 24 h';
+        return 'Transfert mobile, sous 24 h';
       case WithdrawalMethod.orangeMoney:
-        return 'Transfert mobile · sous 24 h';
+        return 'Transfert mobile, sous 24 h';
       case WithdrawalMethod.bankTransfer:
-        return 'Compte bancaire · sous 72 h';
+        return 'Compte bancaire, sous 72 h';
     }
   }
 
