@@ -109,11 +109,7 @@ public class AuthService {
     public AuthResponse login(LoginRequest request) {
 
         User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("Aucun compte ne correspond à cet email"));
-
-        if (!user.isEnabled()) {
-            throw new BannedAccountException();
-        }
+                .orElseThrow(() -> new RuntimeException("E-mail ou mot de passe incorrect"));
 
         boolean passwordMatches = passwordEncoder.matches(
                 request.getPassword(),
@@ -121,7 +117,11 @@ public class AuthService {
         );
 
         if (!passwordMatches) {
-            throw new RuntimeException("Mot de passe incorrect");
+            throw new RuntimeException("E-mail ou mot de passe incorrect");
+        }
+
+        if (!user.isEnabled()) {
+            throw new BannedAccountException();
         }
 
         String token = jwtService.generateToken(

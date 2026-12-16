@@ -195,7 +195,7 @@ class AuthServiceTest {
 
         RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.login(request));
 
-        assertEquals("Aucun compte ne correspond à cet email", ex.getMessage());
+        assertEquals("E-mail ou mot de passe incorrect", ex.getMessage());
     }
 
     @Test
@@ -232,7 +232,7 @@ class AuthServiceTest {
 
         RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.login(request));
 
-        assertEquals("Mot de passe incorrect", ex.getMessage());
+        assertEquals("E-mail ou mot de passe incorrect", ex.getMessage());
     }
 
     @Test
