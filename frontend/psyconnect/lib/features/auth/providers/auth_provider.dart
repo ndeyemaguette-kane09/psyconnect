@@ -56,6 +56,11 @@ class AuthProvider extends ChangeNotifier {
           profileId: profileId,
         );
       status = AuthStatus.authenticated;
+        if (userProfileId == null || profileId == null) {
+          try {
+            await _resolveProfileIds(session!);
+          } catch (_) {}
+        }
       } else {
         status = AuthStatus.unauthenticated;
       }
@@ -118,30 +123,7 @@ class AuthProvider extends ChangeNotifier {
       );
       await _persistSession(newSession);
 
-      final userProfileId = await _profileService
-          .getUserProfileIdByAuthUserId(newSession.userId);
-
-      if (newSession.role == UserRole.patient) {
-        final profileId = await _profileService
-            .getPatientProfileIdByAuthUserId(newSession.userId);
-        if (userProfileId != null || profileId != null) {
-          await _persistProfileIds(
-            userProfileId: userProfileId,
-            profileId: profileId,
-          );
-        }
-      } else if (newSession.role == UserRole.psychologist) {
-        final profileId = await _profileService
-            .getPsychologistProfileIdByAuthUserId(newSession.userId);
-        if (userProfileId != null || profileId != null) {
-          await _persistProfileIds(
-            userProfileId: userProfileId,
-            profileId: profileId,
-          );
-        }
-      } else if (userProfileId != null) {
-        await _persistProfileIds(userProfileId: userProfileId);
-      }
+      await _resolveProfileIds(newSession);
 
       return true;
     } catch (e) {
@@ -149,6 +131,33 @@ class AuthProvider extends ChangeNotifier {
       return false;
     } finally {
       _setLoading(false);
+    }
+  }
+
+  Future<void> _resolveProfileIds(AuthSession current) async {
+    final userProfileId = await _profileService
+        .getUserProfileIdByAuthUserId(current.userId);
+
+    if (current.role == UserRole.patient) {
+      final profileId = await _profileService
+          .getPatientProfileIdByAuthUserId(current.userId);
+      if (userProfileId != null || profileId != null) {
+        await _persistProfileIds(
+          userProfileId: userProfileId,
+          profileId: profileId,
+        );
+      }
+    } else if (current.role == UserRole.psychologist) {
+      final profileId = await _profileService
+          .getPsychologistProfileIdByAuthUserId(current.userId);
+      if (userProfileId != null || profileId != null) {
+        await _persistProfileIds(
+          userProfileId: userProfileId,
+          profileId: profileId,
+        );
+      }
+    } else if (userProfileId != null) {
+      await _persistProfileIds(userProfileId: userProfileId);
     }
   }
 
