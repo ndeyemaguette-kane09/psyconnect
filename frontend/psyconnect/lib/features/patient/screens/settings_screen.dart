@@ -10,6 +10,7 @@ import '../../auth/models/user_role.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/services/profile_service.dart';
 import 'contact_admin_screen.dart';
+import 'about_screen.dart';
 
 // paramètres : mode anonyme (enregistré côté backend) et notifications (local)
 class SettingsScreen extends StatefulWidget {
@@ -212,8 +213,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
               children: [
                 _SettingsRow(
                   icon: Icons.info_outline,
-                  title: 'PsyConnect Sénégal',
+                  title: 'À propos de PsyConnect',
                   subtitle: 'Version 1.0.0',
+                  trailing: const Icon(Icons.chevron_right,
+                      color: AppColors.muted),
+                  onTap: () => Navigator.of(context).push(
+                    MaterialPageRoute(builder: (_) => const AboutScreen()),
+                  ),
                 ),
               ],
             ),

@@ -551,11 +551,19 @@ class _AppointmentsTabState extends State<AppointmentsTab>
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
         sliver: SliverToBoxAdapter(
-          child: _NextSessionPanel(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              const SectionHeader(title: 'Prochaine séance'),
+              const SizedBox(height: 10),
+              _NextSessionPanel(
             appointment: next,
             psychologist: nextPsychologist,
+            isPaid: _paidAppointmentIds.contains(next.id),
             onDetail: () => _openDetail(next, nextPsychologist),
             onJoinCall: _joinActionFor(next, nextPsychologist),
+              ),
+            ],
           ),
         ),
       ),
@@ -712,7 +720,7 @@ class _AppointmentsTabState extends State<AppointmentsTab>
                       scrollDirection: Axis.horizontal,
                       padding: const EdgeInsets.only(right: 20),
                       itemCount: _groupOrder.length + 2,
-                      separatorBuilder: (_, __) => const SizedBox(width: 8),
+                      separatorBuilder: (_, __) => const SizedBox(width: 22),
                       itemBuilder: (context, i) {
                         if (i == 0) {
                           return _FilterChip(
@@ -1052,7 +1060,9 @@ class _DayHeading extends StatelessWidget {
     final weekday = _kWeekdayNames[day.weekday - 1];
     final label = '${weekday[0].toUpperCase()}${weekday.substring(1)} '
         '${day.day} ${_kMonthNames[day.month - 1]}';
-    final suffix = count == 0 ? '' : ' · $count rendez-vous';
+    final suffix = count == 0
+        ? ''
+        : ', $count rendez-vous';
 
     return Text(
       '$label$suffix',
@@ -1077,26 +1087,7 @@ class _FilterChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.teal : AppColors.sand,
-      shape: const StadiumBorder(),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onTap,
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          alignment: Alignment.center,
-          child: Text(
-            label,
-            style: TextStyle(
-              color: selected ? Colors.white : AppColors.text,
-              fontSize: 14,
-              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-            ),
-          ),
-        ),
-      ),
-    );
+    return AppTab(label: label, selected: selected, onTap: onTap);
   }
 }
 
@@ -1118,6 +1109,19 @@ String _hourLabel(DateTime d) => d.minute == 0
     ? '${d.hour} h'
     : '${d.hour} h ${d.minute.toString().padLeft(2, '0')}';
 
+String _modalityPhrase(ConsultationType type) {
+  switch (type) {
+    case ConsultationType.video:
+      return 'en vidéo';
+    case ConsultationType.audio:
+      return 'en audio';
+    case ConsultationType.chat:
+      return 'par écrit';
+    case ConsultationType.physical:
+      return 'au cabinet';
+  }
+}
+
 String _capitalize(String text) =>
     text.isEmpty ? text : '${text[0].toUpperCase()}${text.substring(1)}';
 
@@ -1128,19 +1132,12 @@ class _StatusLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-      decoration: BoxDecoration(
+    return Text(
+      status.label,
+      style: TextStyle(
         color: _statusSolid(status),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: Text(
-        status.label,
-        style: const TextStyle(
-          color: Colors.white,
-          fontSize: 13,
-          fontWeight: FontWeight.w700,
-        ),
+        fontSize: 14,
+        fontWeight: FontWeight.w800,
       ),
     );
   }
@@ -1167,8 +1164,11 @@ class _AppointmentCard extends StatelessWidget {
     final ink = appointment.status == AppointmentStatus.confirmed
         ? AppColors.teal
         : _statusSolid(appointment.status);
-    final when = '${_capitalize(_kWeekdayNames[start.weekday - 1])} '
-        '${_hourLabel(start)} · ${appointment.consultationType.label}';
+    final when = '${_capitalize(_kWeekdayNames[start.weekday - 1])} à '
+        '${_hourLabel(start)}, ${_modalityPhrase(appointment.consultationType)}';
+    final statusText = appointment.status == AppointmentStatus.pending
+        ? 'En attente du psychologue'
+        : appointment.status.label;
 
     return AppCard(
       onTap: onTap,
@@ -1231,20 +1231,23 @@ class _AppointmentCard extends StatelessWidget {
                       style:
                           const TextStyle(fontSize: 14, color: AppColors.muted),
                     ),
+                    const SizedBox(height: 3),
+                    Text(
+                      statusText,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: _statusSolid(appointment.status),
+                      ),
+                    ),
                   ],
                 ),
               ),
               const SizedBox(width: 8),
-              _StatusLabel(status: appointment.status),
+              const Icon(Icons.chevron_right_rounded,
+                  color: AppColors.muted, size: 22),
             ],
           ),
-          if (appointment.status == AppointmentStatus.pending) ...[
-            const SizedBox(height: 10),
-            const Text(
-              'En attente du psychologue.',
-              style: TextStyle(color: AppColors.muted, fontSize: 13.5),
-            ),
-          ],
           if (callNotYetOpen) ...[
             const SizedBox(height: 10),
             Text(
@@ -1276,143 +1279,151 @@ class _NextSessionPanel extends StatelessWidget {
   const _NextSessionPanel({
     required this.appointment,
     this.psychologist,
+    required this.isPaid,
     required this.onDetail,
     this.onJoinCall,
   });
 
   final Appointment appointment;
   final PsychologistProfile? psychologist;
+  final bool isPaid;
   final VoidCallback onDetail;
   final VoidCallback? onJoinCall;
-
-  static const _soft = Color(0xFFC9DCD2);
-  static const _light = Color(0xFFE3EDE7);
 
   @override
   Widget build(BuildContext context) {
     final start = appointment.startTime;
     final end = appointment.endTime;
-    final now = DateTime.now();
-    final days = DateTime(start.year, start.month, start.day)
-        .difference(DateTime(now.year, now.month, now.day))
-        .inDays;
-    final relative = days <= 0
-        ? "Aujourd'hui"
-        : days == 1
-            ? 'Demain'
-            : 'Dans $days jours';
-    final name = psychologist?.fullName ?? 'votre psychologue';
+    final name = psychologist?.fullName ?? 'Votre psychologue';
+    final weekday = _capitalize(_kWeekdayNames[start.weekday - 1]);
+    final String status;
+    final Color statusColor;
+    if (appointment.status == AppointmentStatus.pending) {
+      status = 'En attente du psychologue';
+      statusColor = AppColors.goldDark;
+    } else if (isPaid) {
+      status = 'Confirmée et payée';
+      statusColor = AppColors.teal;
+    } else {
+      status = 'Confirmée, à payer';
+      statusColor = AppColors.goldDark;
+    }
 
-    return AppPanel(
-      radius: AppRadius.lg,
-      padding: const EdgeInsets.all(22),
+    return AppCard(
+      padding: const EdgeInsets.all(18),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
+              AppAvatar(name: name, size: 52),
+              const SizedBox(width: 12),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      relative,
-                      style: const TextStyle(color: _soft, fontSize: 15),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      '${_capitalize(_kWeekdayNames[start.weekday - 1])} '
-                      '${start.day} ${_kMonthNames[start.month - 1]}',
+                      name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 24,
+                        fontSize: 17,
                         fontWeight: FontWeight.w800,
-                        height: 1.15,
+                        color: AppColors.text,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
-                      '${_hourLabel(start)} – ${_hourLabel(end)}',
-                      style: const TextStyle(color: _light, fontSize: 17),
+                      'Consultation ${_modalityPhrase(appointment.consultationType)}',
+                      style: const TextStyle(
+                          fontSize: 14.5, color: AppColors.muted),
+                    ),
+                    const SizedBox(height: 3),
+                    Text(
+                      status,
+                      style: TextStyle(
+                        fontSize: 13.5,
+                        fontWeight: FontWeight.w700,
+                        color: statusColor,
+                      ),
                     ),
                   ],
                 ),
               ),
-              const SizedBox(width: 12),
-              AppAvatar(name: name, size: 58),
             ],
-          ),
-          const SizedBox(height: 14),
-          Text(
-            'Avec $name · ${appointment.consultationType.label}',
-            style: const TextStyle(color: _light, fontSize: 15.5),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            appointment.status == AppointmentStatus.pending
-                ? 'En attente de confirmation du psychologue'
-                : appointment.status.label,
-            style: const TextStyle(
-              color: _soft,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-            ),
           ),
           const SizedBox(height: 16),
           Wrap(
-            spacing: 6,
+            spacing: 8,
             runSpacing: 8,
             children: [
-              if (onJoinCall != null)
-                _PanelButton(
-                  label: 'Rejoindre la séance',
-                  filled: true,
-                  onTap: onJoinCall!,
-                ),
-              _PanelButton(
-                label: 'Voir le détail',
-                filled: onJoinCall == null,
-                onTap: onDetail,
+              _InfoChip(
+                icon: Icons.calendar_today_outlined,
+                label: '${weekday.substring(0, 3)}. ${start.day} '
+                    '${_kMonthNames[start.month - 1]}',
+              ),
+              _InfoChip(
+                icon: Icons.schedule_rounded,
+                label: '${_hourLabel(start)} – ${_hourLabel(end)}',
               ),
             ],
           ),
+          const SizedBox(height: 16),
+          if (onJoinCall != null)
+            Row(
+              children: [
+                Expanded(
+                  child: ElevatedButton(
+                    onPressed: onJoinCall,
+                    child: const Text('Rejoindre'),
+                  ),
+                ),
+                const SizedBox(width: 10),
+                TextButton(
+                  onPressed: onDetail,
+                  child: const Text('Détail'),
+                ),
+              ],
+            )
+          else
+            OutlinedButton(
+              onPressed: onDetail,
+              child: const Text('Voir le détail'),
+            ),
         ],
       ),
     );
   }
 }
 
-class _PanelButton extends StatelessWidget {
-  const _PanelButton({
-    required this.label,
-    required this.filled,
-    required this.onTap,
-  });
+class _InfoChip extends StatelessWidget {
+  const _InfoChip({required this.icon, required this.label});
 
+  final IconData icon;
   final String label;
-  final bool filled;
-  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: filled ? AppColors.background : Colors.transparent,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 11),
-          child: Text(
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+      decoration: BoxDecoration(
+        color: AppColors.background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 16, color: AppColors.teal),
+          const SizedBox(width: 6),
+          Text(
             label,
-            style: TextStyle(
-              color: filled ? AppColors.teal : Colors.white,
-              fontSize: 15,
+            style: const TextStyle(
+              fontSize: 14,
               fontWeight: FontWeight.w700,
+              color: AppColors.text,
             ),
           ),
-        ),
+        ],
       ),
     );
   }
@@ -1498,8 +1509,8 @@ class _AppointmentDetailSheetState extends State<_AppointmentDetailSheet> {
     final end = appointment.endTime;
     final date = '${_capitalize(_kWeekdayNames[start.weekday - 1])} '
         '${start.day} ${_kMonthNames[start.month - 1]} ${start.year}';
-    final timeRange = '${_hourLabel(start)} – ${_hourLabel(end)} · '
-        '${appointment.consultationType.label}';
+    final timeRange = '${_hourLabel(start)} – ${_hourLabel(end)}, '
+        '${_modalityPhrase(appointment.consultationType)}';
 
     return DraggableScrollableSheet(
       initialChildSize: 0.7,
@@ -1858,27 +1869,40 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
             Text('Nouvelle heure',
                 style: Theme.of(context).textTheme.bodyMedium),
             const SizedBox(height: 10),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: _slotHours.map((hour) {
-                final selected = hour == _selectedHour;
-                return ChoiceChip(
-                  label: Text('${hour.toString().padLeft(2, '0')}h00'),
-                  selected: selected,
-                  onSelected: (_) => setState(() => _selectedHour = hour),
-                  selectedColor: AppColors.teal,
-                  labelStyle: TextStyle(
-                    color: selected ? Colors.white : AppColors.text,
-                    fontWeight: FontWeight.w600,
+            Material(
+              color: AppColors.white,
+              borderRadius: BorderRadius.circular(14),
+              child: InkWell(
+                onTap: _pickHour,
+                borderRadius: BorderRadius.circular(14),
+                child: Container(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(color: AppColors.border),
                   ),
-                  backgroundColor: AppColors.white,
-                  shape: RoundedRectangleBorder(
-                    side: BorderSide(
-                        color: selected ? AppColors.teal : AppColors.tealMid),
+                  child: Row(
+                    children: [
+                      const Icon(Icons.schedule_rounded,
+                          color: AppColors.teal, size: 20),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Text(
+                          _hourLabel(_selectedHour),
+                          style: const TextStyle(
+                            fontSize: 16.5,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.text,
+                          ),
+                        ),
+                      ),
+                      const Icon(Icons.keyboard_arrow_down_rounded,
+                          color: AppColors.muted),
+                    ],
                   ),
-                );
-              }).toList(),
+                ),
+              ),
             ),
             const SizedBox(height: 24),
             ElevatedButton(
@@ -1889,6 +1913,50 @@ class _RescheduleSheetState extends State<_RescheduleSheet> {
         ),
       ),
     );
+  }
+
+  static String _hourLabel(int hour) => '$hour h 00';
+
+  Future<void> _pickHour() async {
+    final picked = await showModalBottomSheet<int>(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(8, 18, 8, 16),
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Choisir une heure',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+            for (final hour in _slotHours)
+              ListTile(
+                title: Text(
+                  _hourLabel(hour),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: hour == _selectedHour
+                        ? FontWeight.w800
+                        : FontWeight.w500,
+                  ),
+                ),
+                trailing: hour == _selectedHour
+                    ? const Icon(Icons.check_rounded, color: AppColors.teal)
+                    : null,
+                onTap: () => Navigator.of(context).pop(hour),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _selectedHour = picked);
   }
 
   static String _weekdayShort(int weekday) {

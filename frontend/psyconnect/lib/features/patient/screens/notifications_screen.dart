@@ -616,7 +616,7 @@ class _FilterBar extends StatelessWidget {
             onTap: () => onSelected(null),
           ),
           for (final type in types) ...[
-            const SizedBox(width: 8),
+            const SizedBox(width: 22),
             _TypeChip(
               label: type.label,
               selected: _isSelected(type),
@@ -642,26 +642,6 @@ class _TypeChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Material(
-      color: selected ? AppColors.teal : AppColors.sand,
-      shape: const StadiumBorder(),
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const StadiumBorder(),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: Center(
-            child: Text(
-              label,
-              style: TextStyle(
-                color: selected ? AppColors.background : AppColors.text,
-                fontSize: 14,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
+    return AppTab(label: label, selected: selected, onTap: onTap);
   }
 }

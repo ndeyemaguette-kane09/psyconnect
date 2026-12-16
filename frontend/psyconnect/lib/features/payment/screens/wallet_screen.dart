@@ -138,7 +138,7 @@ class _WalletScreenState extends State<WalletScreen> {
           padding: const EdgeInsets.fromLTRB(24, 4, 24, 32),
           children: [
             BalanceCard(
-              label: 'Solde',
+              label: 'Solde disponible',
               amount: formatAmount(_wallet?.balance ?? 0),
               loading: _loading && _wallet == null,
             ),
@@ -285,12 +285,12 @@ class WalletTransactionRow extends StatelessWidget {
     final credit = transaction.type.isCredit;
     final method = paymentMethodFromLabel(transaction.method);
     final d = transaction.createdAt;
-    final date = '${d.day} ${_shortMonths[d.month - 1]} · '
+    final date = '${d.day} ${_shortMonths[d.month - 1]} à '
         '${d.hour} h ${d.minute.toString().padLeft(2, '0')}';
     final title = method != null &&
             (transaction.type == WalletTransactionType.deposit ||
                 transaction.type == WalletTransactionType.withdrawal)
-        ? '${transaction.type.label} · ${method.label}'
+        ? '${transaction.type.label} ${method.label}'
         : transaction.type.label;
 
     final Widget leading;
@@ -726,11 +726,11 @@ class _MethodOption extends StatelessWidget {
   String get _subtitle {
     switch (method) {
       case PaymentMethod.wave:
-        return 'Paiement mobile · sans frais';
+        return 'Paiement mobile, sans frais';
       case PaymentMethod.orangeMoney:
-        return 'Paiement mobile · sans frais';
+        return 'Paiement mobile, sans frais';
       case PaymentMethod.card:
-        return 'Visa · Mastercard';
+        return 'Visa ou Mastercard';
       case PaymentMethod.wallet:
         return 'Solde interne';
     }

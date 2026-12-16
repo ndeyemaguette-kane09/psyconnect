@@ -11,10 +11,11 @@ import '../../auth/models/profile_models.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/services/profile_service.dart';
 import '../../companion/screens/xalaat_screen.dart';
+import '../../journal/models/journal_models.dart';
 import '../../journal/screens/journal_screen.dart';
-import '../../payment/models/wallet_models.dart';
+import '../../journal/screens/mood_progress_screen.dart';
+import '../../journal/services/journal_service.dart';
 import '../../payment/screens/wallet_screen.dart';
-import '../../payment/services/wallet_service.dart';
 import '../../psychologist/models/recommendation_models.dart';
 import '../../psychologist/services/recommendation_service.dart';
 import '../models/appointment_models.dart';
@@ -51,7 +52,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
   final _psychologistService = PsychologistService();
   final _appointmentService = AppointmentService();
   final _profileService = ProfileService();
-  final _walletService = WalletService();
+  final _journalService = JournalService();
   final _notificationService = NotificationService();
   final _recommendationService = RecommendationService();
   final _api = ApiClient();
@@ -62,7 +63,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
   Appointment? _nextAppointment;
   PsychologistProfile? _nextAppointmentPsychologist;
   PatientProfile? _patientProfile;
-  Wallet? _wallet;
+  List<JournalEntry> _journal = [];
   int _unreadNotifCount = 0;
   int _newBroadcastCount = 0;
   List<SessionRecommendation> _pendingRecommendations = [];
@@ -109,12 +110,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
       } catch (_) {}
     }
 
-    Wallet? wallet;
-    if (patientId != null) {
-      try {
-        wallet = await _walletService.getWallet(patientId);
-      } catch (_) {}
-    }
+    List<JournalEntry> journal = [];
+    try {
+      journal = await _journalService.getMyEntries();
+    } catch (_) {}
 
     Appointment? next;
     PsychologistProfile? nextPsy;
@@ -149,7 +148,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
       _nextAppointment = next;
       _nextAppointmentPsychologist = nextPsy;
       _patientProfile = patientProfile;
-      _wallet = wallet;
+      _journal = journal;
       _pendingRecommendations = pendingRecos;
       _loading = false;
     });
@@ -265,11 +264,24 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
     );
   }
 
-  String get _greeting {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Bonjour';
-    if (hour < 18) return 'Bon après-midi';
-    return 'Bonsoir';
+  List<double?> get _lastWeekMoods {
+    final today = DateTime.now();
+    final days = List.generate(7, (i) {
+      final d = today.subtract(Duration(days: 6 - i));
+      return DateTime(d.year, d.month, d.day);
+    });
+    return days.map((day) {
+      final moods = _journal
+          .where((e) =>
+              e.moodRating != null &&
+              e.createdAt.year == day.year &&
+              e.createdAt.month == day.month &&
+              e.createdAt.day == day.day)
+          .map((e) => e.moodRating!)
+          .toList();
+      if (moods.isEmpty) return null;
+      return moods.reduce((a, b) => a + b) / moods.length;
+    }).toList();
   }
 
   @override
@@ -277,10 +289,13 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
     final session = context.watch<AuthProvider>().session;
     final profileId = session?.profileId;
 
-    final displayName =
-        (_patientProfile?.firstName.trim().isNotEmpty ?? false)
-            ? _patientProfile!.firstName.trim()
-            : (session?.pseudo ?? '');
+    final profile = _patientProfile;
+    final fullName = profile == null
+        ? ''
+        : '${profile.firstName} ${profile.lastName}'.trim();
+    final displayName = (profile?.anonymousMode ?? false) || fullName.isEmpty
+        ? (session?.pseudo ?? '')
+        : fullName;
 
     return Column(
       children: [
@@ -292,8 +307,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
               padding: EdgeInsets.zero,
               children: [
                 _HomeHero(
-                  greeting: _greeting,
                   name: displayName,
+                  onOpenProfile: widget.onOpenProfile,
                   broadcastCount: _newBroadcastCount,
                   notifCount: _unreadNotifCount,
                   onOpenAnnouncements: _openAnnouncements,
@@ -313,7 +328,9 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                         )
                       else ...[
                         if (_nextAppointment != null) ...[
-                          _NextAppointmentPanel(
+                          const SectionHeader(title: 'Prochaine séance'),
+                          const SizedBox(height: 10),
+                          _NextAppointmentRow(
                             appointment: _nextAppointment!,
                             psychologist: _nextAppointmentPsychologist,
                             onOpen: widget.onOpenAppointments,
@@ -324,7 +341,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                           icon: Icons.chat_bubble_outline_rounded,
                           iconColor: AppColors.goldDark,
                           title: 'Parler à Xalaat',
-                          subtitle: 'Confidentiel et éphémère, à toute heure',
+                          subtitle: 'Confidentiel, à toute heure',
                           onTap: () => Navigator.of(context).push(
                             MaterialPageRoute(
                                 builder: (_) => const XalaatScreen()),
@@ -357,11 +374,33 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                           ),
                           const SizedBox(height: 4),
                         ],
+                        const SizedBox(height: 14),
+                        const SectionHeader(title: 'Mon suivi'),
+                        const SizedBox(height: 10),
                         AppCard(
                           padding: const EdgeInsets.symmetric(
                               horizontal: 16, vertical: 4),
                           child: Column(
                             children: [
+                              _HomeRow(
+                                icon: Icons.show_chart_rounded,
+                                title: 'Mes progrès',
+                                subtitle: 'Humeur sur 7 jours',
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    MoodSparkline(values: _lastWeekMoods),
+                                    const SizedBox(width: 6),
+                                    const Icon(Icons.chevron_right_rounded,
+                                        color: AppColors.muted, size: 22),
+                                  ],
+                                ),
+                                onTap: () => Navigator.of(context).push(
+                                  MaterialPageRoute(
+                                      builder: (_) =>
+                                          const MoodProgressScreen()),
+                                ),
+                              ),
                               _HomeRow(
                                 icon: Icons.book_outlined,
                                 title: 'Mon journal',
@@ -374,17 +413,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen>
                               if (profileId != null)
                                 _HomeRow(
                                   icon: Icons.account_balance_wallet_outlined,
-                                  title: 'Mon solde',
-                                  trailing: Text(
-                                    _wallet != null
-                                        ? '${_wallet!.balance.toStringAsFixed(0)} F'
-                                        : '—',
-                                    style: const TextStyle(
-                                      fontSize: 16,
-                                      fontWeight: FontWeight.w800,
-                                      color: AppColors.text,
-                                    ),
-                                  ),
+                                  title: 'Mon portefeuille',
+                                  subtitle: 'Recharger, historique',
                                   onTap: () => _openWallet(profileId),
                                 ),
                             ],
@@ -446,23 +476,23 @@ const _weekdays = [
   'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche',
 ];
 
-const _monthNames = [
-  'janvier', 'février', 'mars', 'avril', 'mai', 'juin',
-  'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre',
+const _monthShort = [
+  'janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin',
+  'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.',
 ];
 
 class _HomeHero extends StatelessWidget {
   const _HomeHero({
-    required this.greeting,
     required this.name,
+    required this.onOpenProfile,
     required this.broadcastCount,
     required this.notifCount,
     required this.onOpenAnnouncements,
     required this.onOpenNotifications,
   });
 
-  final String greeting;
   final String name;
+  final VoidCallback onOpenProfile;
   final int broadcastCount;
   final int notifCount;
   final VoidCallback onOpenAnnouncements;
@@ -470,41 +500,36 @@ class _HomeHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final now = DateTime.now();
-    final date =
-        '${_weekdays[now.weekday - 1]} ${now.day} ${_monthNames[now.month - 1]}';
-
     return SafeArea(
       bottom: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(24, 16, 12, 0),
+        padding: const EdgeInsets.fromLTRB(20, 12, 12, 0),
         child: Row(
-          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Expanded(
-              child: Padding(
-                padding: const EdgeInsets.only(top: 8),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      date,
-                      style: const TextStyle(
-                        fontSize: 15,
-                        color: AppColors.muted,
+              child: InkWell(
+                onTap: onOpenProfile,
+                borderRadius: BorderRadius.circular(12),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 4),
+                  child: Row(
+                    children: [
+                      AppAvatar(name: name, size: 44),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: Text(
+                          name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.w800,
+                            color: AppColors.text,
+                          ),
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 6),
-                    Text(
-                      name.isEmpty ? greeting : '$greeting $name',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: Theme.of(context)
-                          .textTheme
-                          .displayLarge
-                          ?.copyWith(fontSize: 32),
-                    ),
-                  ],
+                    ],
+                  ),
                 ),
               ),
             ),
@@ -778,8 +803,21 @@ class _RecommendationTile extends StatelessWidget {
   }
 }
 
-class _NextAppointmentPanel extends StatelessWidget {
-  const _NextAppointmentPanel({
+String _modalityPhrase(ConsultationType type) {
+  switch (type) {
+    case ConsultationType.video:
+      return 'en vidéo';
+    case ConsultationType.audio:
+      return 'en audio';
+    case ConsultationType.chat:
+      return 'par écrit';
+    case ConsultationType.physical:
+      return 'au cabinet';
+  }
+}
+
+class _NextAppointmentRow extends StatelessWidget {
+  const _NextAppointmentRow({
     required this.appointment,
     this.psychologist,
     this.onOpen,
@@ -789,102 +827,140 @@ class _NextAppointmentPanel extends StatelessWidget {
   final PsychologistProfile? psychologist;
   final VoidCallback? onOpen;
 
-  static const _soft = Color(0xFFC9DCD2);
-
   @override
   Widget build(BuildContext context) {
     final start = appointment.startTime;
+    final now = DateTime.now();
     final time = start.minute == 0
         ? '${start.hour} h'
         : '${start.hour} h ${start.minute.toString().padLeft(2, '0')}';
     final daysAway = DateTime(start.year, start.month, start.day)
-        .difference(DateTime(
-            DateTime.now().year, DateTime.now().month, DateTime.now().day))
+        .difference(DateTime(now.year, now.month, now.day))
         .inDays;
-    final relative = daysAway <= 0
-        ? "aujourd'hui"
-        : daysAway == 1
-            ? 'demain'
-            : 'dans $daysAway jours';
-    final name = psychologist?.fullName ?? 'votre psychologue';
+    final isToday = daysAway <= 0;
+    final title = isToday
+        ? "Aujourd'hui, $time"
+        : '${_weekdays[start.weekday - 1]} ${start.day} '
+            '${_monthShort[start.month - 1]}, $time';
+    final name = psychologist?.fullName ?? 'Votre psychologue';
+    final isCall = appointment.consultationType == ConsultationType.video ||
+        appointment.consultationType == ConsultationType.audio;
+    final callOpen = isToday &&
+        isCall &&
+        appointment.status == AppointmentStatus.confirmed &&
+        now.isAfter(start.subtract(const Duration(minutes: 10)));
 
-    return AppPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    final String status;
+    final Color statusColor;
+    if (appointment.status == AppointmentStatus.pending) {
+      status = 'En attente du psychologue';
+      statusColor = AppColors.goldDark;
+    } else if (callOpen) {
+      status = 'Appel ouvert';
+      statusColor = AppColors.teal;
+    } else if (isToday) {
+      status = 'Confirmée, aujourd’hui';
+      statusColor = AppColors.teal;
+    } else {
+      status = daysAway == 1
+          ? 'Confirmée, demain'
+          : 'Confirmée, dans $daysAway jours';
+      statusColor = AppColors.teal;
+    }
+
+    return AppCard(
+      onTap: onOpen,
+      padding: const EdgeInsets.all(14),
+      child: Row(
         children: [
-          Text(
-            'Votre prochaine séance, $relative',
-            style: const TextStyle(
-              color: _soft,
-              fontSize: 14.5,
-              fontWeight: FontWeight.w600,
+          Container(
+            width: 50,
+            height: 58,
+            decoration: const BoxDecoration(
+              color: AppColors.background,
+              borderRadius: BorderRadius.vertical(
+                top: Radius.circular(25),
+                bottom: Radius.circular(8),
+              ),
+            ),
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                const SizedBox(height: 4),
+                Text(
+                  '${start.day}',
+                  style: const TextStyle(
+                    fontSize: 19,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.teal,
+                    height: 1,
+                  ),
+                ),
+                Text(
+                  _monthShort[start.month - 1],
+                  style: const TextStyle(fontSize: 12, color: AppColors.teal),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              AppAvatar(name: name, size: 58),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      '${_weekdays[start.weekday - 1]} ${start.day} '
-                      '${_monthNames[start.month - 1]}, $time',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 19,
-                        fontWeight: FontWeight.w800,
-                        height: 1.2,
-                      ),
-                    ),
-                    const SizedBox(height: 3),
-                    Text(
-                      'avec $name · ${appointment.consultationType.label}',
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFFE3EDE7),
-                        fontSize: 15,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      appointment.status.label,
-                      style: const TextStyle(
-                        color: _soft,
-                        fontSize: 13.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
+          const SizedBox(width: 14),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w800,
+                    color: AppColors.text,
+                  ),
                 ),
-              ),
-            ],
+                const SizedBox(height: 2),
+                Text(
+                  '$name, ${_modalityPhrase(appointment.consultationType)}',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 14, color: AppColors.muted),
+                ),
+                const SizedBox(height: 3),
+                Text(
+                  status,
+                  style: TextStyle(
+                    fontSize: 13.5,
+                    fontWeight: FontWeight.w700,
+                    color: statusColor,
+                  ),
+                ),
+              ],
+            ),
           ),
-          if (onOpen != null) ...[
-            const SizedBox(height: 16),
+          const SizedBox(width: 8),
+          if (callOpen && onOpen != null)
             Material(
-              color: AppColors.background,
+              color: AppColors.teal,
               shape: const StadiumBorder(),
               child: InkWell(
                 onTap: onOpen,
                 customBorder: const StadiumBorder(),
                 child: const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 18, vertical: 11),
+                  padding: EdgeInsets.symmetric(horizontal: 16, vertical: 9),
                   child: Text(
-                    'Voir mes séances',
+                    'Rejoindre',
                     style: TextStyle(
-                      color: AppColors.teal,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w800,
                     ),
                   ),
                 ),
               ),
-            ),
-          ],
+            )
+          else
+            const Icon(Icons.chevron_right_rounded,
+                color: AppColors.muted, size: 22),
         ],
       ),
     );

@@ -150,12 +150,12 @@ class _PsychologistProfileScreenState
     final theme = Theme.of(context);
     final subtitle = [
       p.specialty,
-      if (p.city != null && p.city!.trim().isNotEmpty) p.city!,
-    ].join(' · ');
+      if (p.city != null && p.city!.trim().isNotEmpty) 'à ${p.city!}',
+    ].join(', ');
     final rating = p.rating;
     final reviewsLabel = rating != null && rating > 0
-        ? '${rating.toStringAsFixed(1).replaceAll('.', ',')} · '
-            '${p.totalReviews ?? 0} avis'
+        ? '${rating.toStringAsFixed(1).replaceAll('.', ',')} '
+            '(${p.totalReviews ?? 0} avis)'
         : 'Pas encore d\'avis';
 
     return ListView(

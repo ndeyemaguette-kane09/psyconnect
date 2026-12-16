@@ -179,6 +179,48 @@ class _BookingScreenState extends State<BookingScreen> {
     }
   }
 
+  Future<void> _pickSlot() async {
+    final picked = await showModalBottomSheet<TimeOfDay>(
+      context: context,
+      backgroundColor: AppColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+      ),
+      builder: (context) => SafeArea(
+        child: ListView(
+          shrinkWrap: true,
+          padding: const EdgeInsets.fromLTRB(8, 18, 8, 16),
+          children: [
+            const Padding(
+              padding: EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(
+                'Choisir une heure',
+                style: TextStyle(fontSize: 18, fontWeight: FontWeight.w800),
+              ),
+            ),
+            for (final slot in _availableSlots)
+              ListTile(
+                title: Text(
+                  _formatTimeOfDay(slot),
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: slot == _selectedSlot
+                        ? FontWeight.w800
+                        : FontWeight.w500,
+                  ),
+                ),
+                trailing: slot == _selectedSlot
+                    ? const Icon(Icons.check_rounded, color: AppColors.teal)
+                    : null,
+                onTap: () => Navigator.of(context).pop(slot),
+              ),
+          ],
+        ),
+      ),
+    );
+    if (picked != null && mounted) setState(() => _selectedSlot = picked);
+  }
+
   @override
   Widget build(BuildContext context) {
     final p = widget.psychologist;
@@ -313,19 +355,14 @@ class _BookingScreenState extends State<BookingScreen> {
                           'Pas de consultation ce jour-là.',
                     )
                   else
-                    Wrap(
-                      spacing: 8,
-                      runSpacing: 8,
-                      children: _availableSlots
-                          .map((slot) => _SelectableChip(
-                                label: _formatTimeOfDay(slot),
-                                selected: slot == _selectedSlot,
-                                onTap: _booking
-                                    ? null
-                                    : () =>
-                                        setState(() => _selectedSlot = slot),
-                              ))
-                          .toList(),
+                    _SlotField(
+                      label: _selectedSlot == null
+                          ? 'Choisir une heure'
+                          : _formatTimeOfDay(_selectedSlot!),
+                      caption: _availableSlots.length > 1
+                          ? '${_availableSlots.length} créneaux libres'
+                          : '1 créneau libre',
+                      onTap: _booking ? null : _pickSlot,
                     ),
 
                   if (_bookingError != null) ...[
@@ -391,7 +428,7 @@ class _BookingScreenState extends State<BookingScreen> {
                       Text(
                         _selectedSlot == null
                             ? '—'
-                            : '${_formatDate(_selectedDate)} · '
+                            : '${_formatDate(_selectedDate)} à '
                                 '${_formatTimeOfDay(_selectedSlot!)}',
                         style: const TextStyle(
                           fontSize: 13.5,
@@ -591,6 +628,66 @@ class _BookingSentDialog extends StatelessWidget {
               ),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SlotField extends StatelessWidget {
+  const _SlotField({
+    required this.label,
+    required this.caption,
+    required this.onTap,
+  });
+
+  final String label;
+  final String caption;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.white,
+      borderRadius: BorderRadius.circular(14),
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(14),
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(14),
+            border: Border.all(color: AppColors.border),
+          ),
+          child: Row(
+            children: [
+              const Icon(Icons.schedule_rounded,
+                  color: AppColors.teal, size: 20),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      label,
+                      style: const TextStyle(
+                        fontSize: 16.5,
+                        fontWeight: FontWeight.w800,
+                        color: AppColors.text,
+                      ),
+                    ),
+                    Text(
+                      caption,
+                      style: const TextStyle(
+                          fontSize: 13.5, color: AppColors.muted),
+                    ),
+                  ],
+                ),
+              ),
+              const Icon(Icons.keyboard_arrow_down_rounded,
+                  color: AppColors.muted),
+            ],
+          ),
         ),
       ),
     );

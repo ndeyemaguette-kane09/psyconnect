@@ -119,7 +119,7 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
             ),
             const SizedBox(height: 8),
             const Text(
-              'Vous n\'êtes pas seul(e). Ces psychologues peuvent vous '
+              'Vous n\'êtes pas seul·e. Ces psychologues peuvent vous '
               'écouter maintenant, sans rendez-vous.',
               style: TextStyle(
                 fontSize: 16,
@@ -150,6 +150,8 @@ class _EmergencyScreenState extends State<EmergencyScreen> {
                   _EmergencyNumber(number: '17', label: 'Police'),
                   Divider(height: 1, color: AppColors.sand),
                   _EmergencyNumber(number: '18', label: 'Pompiers'),
+                  Divider(height: 1, color: AppColors.sand),
+                  _EmergencyNumber(number: '800 00 50 50', label: 'Numéro vert'),
                 ],
               ),
             ),
@@ -306,20 +308,19 @@ class _EmergencyNumber extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
-          SizedBox(
-            width: 72,
+          Expanded(
             child: Text(
-              number,
-              style: const TextStyle(
-                fontSize: 24,
-                fontWeight: FontWeight.w800,
-                color: AppColors.danger,
-              ),
+              label,
+              style: const TextStyle(fontSize: 15.5, color: AppColors.text),
             ),
           ),
           Text(
-            label,
-            style: const TextStyle(fontSize: 15.5, color: AppColors.text),
+            number,
+            style: const TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.w800,
+              color: AppColors.danger,
+            ),
           ),
         ],
       ),

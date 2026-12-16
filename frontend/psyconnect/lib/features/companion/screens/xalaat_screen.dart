@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
+import '../../patient/screens/emergency_screen.dart';
 import '../models/companion_models.dart';
 import '../services/companion_service.dart';
 
@@ -248,7 +249,7 @@ class _MessageBubble extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (message.flagged) {
-      return _FlaggedBubble(content: message.content);
+      return const _FlaggedBubble();
     }
 
     final isMine = message.role == 'user';
@@ -296,74 +297,27 @@ class _MessageBubble extends StatelessWidget {
 
 // réponse du garde-fou, mise en avant pour que les numéros d'urgence se voient
 class _FlaggedBubble extends StatelessWidget {
-  const _FlaggedBubble({required this.content});
+  const _FlaggedBubble();
 
-  final String content;
+  static const _background = Color(0xE6060C09);
+  static const _soft = Color(0xFFC9C3B8);
 
   @override
   Widget build(BuildContext context) {
-    final lines = content
-        .split('\n')
-        .map((l) => l.trim())
-        .where((l) => l.isNotEmpty)
-        .toList();
-
-    final children = <Widget>[];
-    var helplines = <String>[];
-    void flushHelplines() {
-      if (helplines.isEmpty) return;
-      children.add(Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: Column(
-          children: [for (final l in helplines) _HelplineRow(line: l)],
-        ),
-      ));
-      helplines = <String>[];
-    }
-
-    for (var i = 0; i < lines.length; i++) {
-      final line = lines[i];
-      final isClosing = i == lines.length - 1 && !line.startsWith('- ');
-      if (line.startsWith('- ')) {
-        helplines.add(line.substring(2));
-        continue;
-      }
-      flushHelplines();
-      children.add(Padding(
-        padding: EdgeInsets.only(top: isClosing ? 4 : 0, bottom: 10),
-        child: Text(
-          line,
-          style: isClosing
-              ? const TextStyle(
-                  fontSize: 17,
-                  fontWeight: FontWeight.w800,
-                  color: Color(0xFFA9CDBE),
-                  height: 1.4,
-                )
-              : const TextStyle(
-                  fontSize: 16,
-                  color: Color(0xFFEDE8DF),
-                  height: 1.5,
-                ),
-        ),
-      ));
-    }
-    flushHelplines();
-
     return Container(
       width: double.infinity,
       margin: const EdgeInsets.only(top: 4, bottom: 18),
-      padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+      padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
-        color: AppColors.text,
+        color: _background,
         borderRadius: BorderRadius.circular(24),
       ),
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           const Row(
             children: [
-              Icon(Icons.shield_outlined, size: 16, color: Color(0xFFD9D2C5)),
+              Icon(Icons.shield_outlined, size: 16, color: _soft),
               SizedBox(width: 8),
               Expanded(
                 child: Text(
@@ -371,7 +325,7 @@ class _FlaggedBubble extends StatelessWidget {
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFFD9D2C5),
+                    color: _soft,
                   ),
                 ),
               ),
@@ -383,81 +337,82 @@ class _FlaggedBubble extends StatelessWidget {
             style: TextStyle(
               fontSize: 20,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: AppColors.background,
               height: 1.25,
             ),
           ),
           const SizedBox(height: 10),
-          ...children,
+          const Text(
+            'Ce que tu vis compte, et tu as bien fait de l’écrire. '
+            'Parle à quelqu’un maintenant : un psychologue de garde peut '
+            't’écouter tout de suite, gratuitement.',
+            style: TextStyle(
+              fontSize: 16,
+              height: 1.5,
+              color: Color(0xFFE6E1D8),
+            ),
+          ),
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: AppColors.background,
+              foregroundColor: AppColors.text,
+              minimumSize: const Size.fromHeight(48),
+            ),
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute(builder: (_) => const EmergencyScreen()),
+            ),
+            icon: const Icon(Icons.phone_outlined, size: 18),
+            label: const Text('Parler à un psychologue'),
+          ),
+          const SizedBox(height: 12),
+          const Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              _NumberTag(label: 'SAMU', number: '1515'),
+              _NumberTag(label: 'Police', number: '17'),
+              _NumberTag(label: 'Pompiers', number: '18'),
+              _NumberTag(label: 'Numéro vert', number: '800 00 50 50'),
+            ],
+          ),
         ],
       ),
     );
   }
 }
 
-class _HelplineRow extends StatelessWidget {
-  const _HelplineRow({required this.line});
+class _NumberTag extends StatelessWidget {
+  const _NumberTag({required this.label, required this.number});
 
-  final String line;
+  final String label;
+  final String number;
 
   @override
   Widget build(BuildContext context) {
-    var text = line.trim();
-    if (text.endsWith(';') || text.endsWith('.')) {
-      text = text.substring(0, text.length - 1).trim();
-    }
-    final sep = text.indexOf(' : ');
-    var label = sep == -1 ? text : text.substring(0, sep).trim();
-    final rest = sep == -1 ? '' : text.substring(sep + 3).trim();
-    final comma = rest.indexOf(',');
-    final number = comma == -1 ? rest : rest.substring(0, comma).trim();
-    final detail = comma == -1 ? '' : rest.substring(comma + 1).trim();
-    if (label.isNotEmpty) {
-      label = label[0].toUpperCase() + label.substring(1);
-    }
-
     return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       decoration: BoxDecoration(
-        color: AppColors.background,
-        borderRadius: BorderRadius.circular(18),
+        color: const Color(0x14FFFFFF),
+        borderRadius: BorderRadius.circular(12),
       ),
-      child: Row(
-        children: [
-          Container(
-            width: 40,
-            height: 40,
-            decoration: const BoxDecoration(
-              color: AppColors.emergency,
-              shape: BoxShape.circle,
+      child: Text.rich(
+        TextSpan(
+          children: [
+            TextSpan(
+              text: '$label ',
+              style: const TextStyle(color: _FlaggedBubble._soft),
             ),
-            child: const Icon(Icons.phone_outlined,
-                color: Colors.white, size: 19),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  number.isEmpty ? label : '$label · $number',
-                  style: const TextStyle(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w800,
-                    color: AppColors.text,
-                  ),
-                ),
-                if (detail.isNotEmpty)
-                  Text(
-                    detail,
-                    style: const TextStyle(
-                        fontSize: 14, color: AppColors.muted),
-                  ),
-              ],
+            TextSpan(
+              text: number,
+              style: const TextStyle(
+                color: AppColors.background,
+                fontWeight: FontWeight.w800,
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
+        style: const TextStyle(fontSize: 14),
       ),
     );
   }

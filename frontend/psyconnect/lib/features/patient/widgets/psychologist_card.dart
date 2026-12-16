@@ -37,8 +37,8 @@ class PsychologistMiniCard extends StatelessWidget {
     final details = [
       psychologist.specialty,
       if (psychologist.city != null && psychologist.city!.trim().isNotEmpty)
-        psychologist.city!,
-    ].join(' · ');
+        'à ${psychologist.city!}',
+    ].join(', ');
 
     return InkWell(
       onTap: onTap,
@@ -103,8 +103,8 @@ class PsychologistCard extends StatelessWidget {
     final details = [
       psychologist.specialty,
       if (psychologist.city != null && psychologist.city!.trim().isNotEmpty)
-        psychologist.city!,
-    ].join(' · ');
+        'à ${psychologist.city!}',
+    ].join(', ');
 
     return InkWell(
       onTap: onTap,
@@ -208,7 +208,7 @@ class _RatingRow extends StatelessWidget {
           ),
           if (totalReviews != null && totalReviews! > 0)
             Text(
-              ' · $totalReviews avis',
+              ' ($totalReviews avis)',
               style: const TextStyle(color: AppColors.muted, fontSize: 13),
             ),
         ],

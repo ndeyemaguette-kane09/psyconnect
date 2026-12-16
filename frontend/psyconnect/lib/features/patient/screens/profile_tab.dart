@@ -2,16 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_ui.dart';
 import '../../auth/models/profile_models.dart';
 import '../../auth/providers/auth_provider.dart';
 import '../../auth/screens/splash_screen.dart';
 import '../../auth/services/profile_service.dart';
 import '../../journal/screens/journal_screen.dart';
-import '../../payment/models/wallet_models.dart';
 import '../../payment/screens/wallet_screen.dart';
-import '../../payment/services/wallet_service.dart';
 import '../services/questionnaire_service.dart';
 import 'edit_profile_screen.dart';
 import 'medical_history_screen.dart';
@@ -30,13 +27,11 @@ class ProfileTab extends StatefulWidget {
 class _ProfileTabState extends State<ProfileTab> {
   final _profileService = ProfileService();
   final _questionnaireService = QuestionnaireService();
-  final _walletService = WalletService();
 
   bool _loading = true;
   UserProfile? _userProfile;
   PatientProfile? _patientProfile;
   int _pendingQuestionnaireCount = 0;
-  Wallet? _wallet;
 
   @override
   void initState() {
@@ -71,16 +66,8 @@ class _ProfileTabState extends State<ProfileTab> {
     } catch (_) {
     }
 
-    Wallet? wallet;
-    if (patientId != null) {
-      try {
-        wallet = await _walletService.getWallet(patientId);
-      } catch (_) {}
-    }
-
     if (!mounted) return;
     setState(() {
-      _wallet = wallet;
       _userProfile = userProfile;
       _patientProfile = patientProfile;
       _pendingQuestionnaireCount = pendingCount;
@@ -132,7 +119,7 @@ class _ProfileTabState extends State<ProfileTab> {
         _userProfile!.phoneNumber,
       if (_userProfile?.city != null && _userProfile!.city!.isNotEmpty)
         _userProfile!.city!,
-    ].join(' · ');
+    ].join(', ');
 
     return SafeArea(
       child: RefreshIndicator(
@@ -243,59 +230,22 @@ class _ProfileTabState extends State<ProfileTab> {
                                 ),
                               ),
                     ),
+                    if (patientId != null)
+                      _NavRow(
+                        icon: Icons.account_balance_wallet_outlined,
+                        label: 'Mon portefeuille',
+                        onTap: () => Navigator.of(context)
+                            .push(
+                              MaterialPageRoute(
+                                builder: (_) =>
+                                    WalletScreen(patientId: patientId),
+                              ),
+                            )
+                            .then((_) => _load()),
+                      ),
                   ],
                 ),
               ),
-              if (patientId != null) ...[
-                const SizedBox(height: 14),
-                Material(
-                  color: AppColors.teal,
-                  borderRadius: AppRadius.mdAll,
-                  child: InkWell(
-                    borderRadius: AppRadius.mdAll,
-                    onTap: () => Navigator.of(context)
-                        .push(
-                          MaterialPageRoute(
-                            builder: (_) => WalletScreen(patientId: patientId),
-                          ),
-                        )
-                        .then((_) => _load()),
-                    child: Padding(
-                      padding: const EdgeInsets.fromLTRB(18, 16, 14, 16),
-                      child: Row(
-                        children: [
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                const Text(
-                                  'Mon solde',
-                                  style: TextStyle(
-                                    color: Color(0xFFC9DCD2),
-                                    fontSize: 15,
-                                  ),
-                                ),
-                                Text(
-                                  _wallet == null
-                                      ? 'Voir mon portefeuille'
-                                      : '${_wallet!.balance.toStringAsFixed(0)} F',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          const Icon(Icons.chevron_right_rounded,
-                              color: Colors.white, size: 24),
-                        ],
-                      ),
-                    ),
-                  ),
-                ),
-              ],
               const SizedBox(height: 26),
               const SectionHeader(
                 title: 'Contact d\'urgence',
@@ -383,20 +333,12 @@ class _NavRow extends StatelessWidget {
               ),
             ),
             if (badge != null) ...[
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 9, vertical: 3),
-                decoration: BoxDecoration(
+              Text(
+                '$badge à faire',
+                style: const TextStyle(
                   color: AppColors.goldDark,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Text(
-                  '$badge à faire',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(width: 6),

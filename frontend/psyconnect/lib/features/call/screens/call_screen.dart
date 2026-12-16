@@ -7,6 +7,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_ui.dart';
 import '../../auth/models/user_role.dart';
 import '../../auth/providers/auth_provider.dart';
+import '../../journal/screens/journal_screen.dart';
 import '../../psychologist/screens/session_recommendations_screen.dart';
 import '../models/session_models.dart';
 import '../services/session_service.dart';
@@ -242,12 +243,12 @@ class _CallScreenState extends State<CallScreen> {
     );
   }
 
-  Widget _reassurance(IconData icon, Color ink, String text) {
+  Widget _reassurance(IconData icon, String text) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         children: [
-          Icon(icon, size: 21, color: ink),
+          Icon(icon, size: 21, color: AppColors.teal),
           const SizedBox(width: 12),
           Expanded(
             child: Text(
@@ -255,7 +256,7 @@ class _CallScreenState extends State<CallScreen> {
               style: const TextStyle(
                 fontSize: 15.5,
                 height: 1.4,
-                color: AppColors.textSecondary,
+                color: AppColors.text,
               ),
             ),
           ),
@@ -281,10 +282,10 @@ class _CallScreenState extends State<CallScreen> {
           ),
           const SizedBox(height: 2),
           Text(
-            name,
+            'Avec $name',
             textAlign: TextAlign.center,
             style: const TextStyle(
-              fontSize: 28,
+              fontSize: 26,
               fontWeight: FontWeight.w800,
               color: AppColors.text,
             ),
@@ -301,18 +302,26 @@ class _CallScreenState extends State<CallScreen> {
                 ),
               ),
             ),
-          const SizedBox(height: 30),
-          _reassurance(
-            widget.isVideo ? Icons.videocam_outlined : Icons.call_outlined,
-            AppColors.teal,
-            widget.isVideo
-                ? 'Caméra et micro seront demandés à l\'ouverture.'
-                : 'Le micro sera demandé à l\'ouverture.',
-          ),
-          _reassurance(
-            Icons.lock_outline,
-            AppColors.text,
-            'Salle privée, réservée à ce rendez-vous.',
+          const SizedBox(height: 26),
+          AppCard(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+            child: Column(
+              children: [
+                _reassurance(
+                  widget.isVideo
+                      ? Icons.videocam_outlined
+                      : Icons.call_outlined,
+                  widget.isVideo
+                      ? 'Caméra et micro seront demandés à l\'entrée.'
+                      : 'Le micro sera demandé à l\'entrée.',
+                ),
+                const Divider(height: 1, color: AppColors.border),
+                _reassurance(
+                  Icons.lock_outline,
+                  'Salle privée, réservée à ce rendez-vous.',
+                ),
+              ],
+            ),
           ),
           if (_info != null)
             Padding(
@@ -394,12 +403,48 @@ class _CallScreenState extends State<CallScreen> {
           const SizedBox(height: 4),
           Text(
             duration.inSeconds > 0
-                ? 'Avec $name · ${_formatDuration(duration)}'
+                ? 'Avec $name, ${_formatDuration(duration)}'
                 : 'Avec $name',
             style: const TextStyle(
                 fontSize: 16, color: AppColors.textSecondary),
           ),
+          if (!_isPsychologist) ...[
+            const SizedBox(height: 22),
+            const Text(
+              'Prenez un moment pour vous. Vous pouvez noter ce que vous '
+              'retenez de la séance dans votre journal.',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontSize: 15.5,
+                height: 1.5,
+                color: AppColors.textSecondary,
+              ),
+            ),
+          ],
           const Spacer(),
+          if (!_isPsychologist) ...[
+            FilledButton(
+              onPressed: () => Navigator.of(context).pushReplacement(
+                MaterialPageRoute(builder: (_) => const JournalScreen()),
+              ),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+              ),
+              child: const Text('Ouvrir mon journal'),
+            ),
+            const SizedBox(height: 6),
+            TextButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: TextButton.styleFrom(
+                foregroundColor: AppColors.teal,
+                minimumSize: const Size.fromHeight(48),
+              ),
+              child: const Text(
+                'Retour',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w700),
+              ),
+            ),
+          ],
           if (_isPsychologist) ...[
             FilledButton(
               onPressed: () => Navigator.of(context).pushReplacement(
@@ -417,23 +462,27 @@ class _CallScreenState extends State<CallScreen> {
             ),
             const SizedBox(height: 10),
           ],
-          FilledButton(
-            onPressed: () => Navigator.of(context).pop(),
-            style: FilledButton.styleFrom(
-              minimumSize: const Size.fromHeight(52),
-              backgroundColor: _isPsychologist ? AppColors.white : null,
-              foregroundColor: _isPsychologist ? AppColors.text : null,
+          if (_isPsychologist)
+            FilledButton(
+              onPressed: () => Navigator.of(context).pop(),
+              style: FilledButton.styleFrom(
+                minimumSize: const Size.fromHeight(52),
+                backgroundColor: AppColors.white,
+                foregroundColor: AppColors.text,
+              ),
+              child: const Text('Retour'),
             ),
-            child: const Text('Retour'),
-          ),
         ],
       ),
     );
   }
 
   String _formatDuration(Duration d) {
-    final m = d.inMinutes.remainder(60).toString().padLeft(2, '0');
-    final s = d.inSeconds.remainder(60).toString().padLeft(2, '0');
-    return '$m:$s';
+    if (d.inMinutes < 1) return 'moins d\'une minute';
+    if (d.inHours < 1) return '${d.inMinutes} min';
+    final m = d.inMinutes.remainder(60);
+    return m == 0
+        ? '${d.inHours} h'
+        : '${d.inHours} h ${m.toString().padLeft(2, '0')}';
   }
 }

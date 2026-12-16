@@ -243,7 +243,7 @@ class _QuestionnaireCard extends StatelessWidget {
                         ? [
                             if (q.severity != null) q.severity!,
                             'rempli le $dateLabel',
-                          ].join(' · ')
+                          ].join(', ')
                         : 'Reçu le $dateLabel',
                     style: const TextStyle(
                       color: AppColors.muted,
@@ -264,20 +264,12 @@ class _QuestionnaireCard extends StatelessWidget {
                 ),
               )
             else
-              Container(
-                padding:
-                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
-                decoration: BoxDecoration(
+              const Text(
+                'À remplir',
+                style: TextStyle(
                   color: AppColors.goldDark,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: const Text(
-                  'À remplir',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                  ),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w800,
                 ),
               ),
             const SizedBox(width: 4),

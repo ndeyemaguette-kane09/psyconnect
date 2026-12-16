@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
-import '../../../core/theme/app_tokens.dart';
 import '../../../core/widgets/app_ui.dart';
 import '../models/journal_models.dart';
 import '../services/journal_service.dart';
@@ -110,6 +109,19 @@ class _JournalScreenState extends State<JournalScreen> {
         elevation: 0,
         foregroundColor: AppColors.text,
       ),
+      floatingActionButton: _loading || _error != null || _entries.isEmpty
+          ? null
+          : FloatingActionButton.extended(
+              onPressed: () => _openEditor(),
+              backgroundColor: AppColors.teal,
+              foregroundColor: Colors.white,
+              shape: const StadiumBorder(),
+              icon: const Icon(Icons.add_rounded),
+              label: const Text(
+                'Nouvelle entrée',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 15.5),
+              ),
+            ),
       body: RefreshIndicator(
         onRefresh: _load,
         color: AppColors.teal,
@@ -164,8 +176,7 @@ class _JournalScreenState extends State<JournalScreen> {
           ),
         ],
       ),
-      const SizedBox(height: 20),
-      _WriteRow(onTap: () => _openEditor()),
+      const SizedBox(height: 4),
     ];
     String? currentMonth;
     for (final entry in _entries) {
@@ -194,7 +205,7 @@ class _JournalScreenState extends State<JournalScreen> {
     }
 
     return ListView(
-      padding: const EdgeInsets.fromLTRB(24, 4, 24, 40),
+      padding: const EdgeInsets.fromLTRB(24, 4, 24, 110),
       children: children,
     );
   }
@@ -216,69 +227,24 @@ class _MoodShape extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = _moodColors[rating] ?? AppColors.gold;
-    final r = size / 2;
-    switch (rating) {
-      case 1:
-        return SizedBox(
-          width: size,
-          height: size,
-          child: Center(
-            child: Transform.rotate(
-              angle: 0.785398,
-              child: Container(
-                width: size * 0.72,
-                height: size * 0.72,
-                decoration: BoxDecoration(
-                  color: color,
-                  borderRadius: BorderRadius.circular(size * 0.12),
-                ),
-              ),
-            ),
-          ),
-        );
-      case 2:
-        return Container(
-          width: size,
+    final width = size * 0.82;
+    return SizedBox(
+      width: size,
+      height: size,
+      child: Center(
+        child: Container(
+          width: width,
           height: size,
           decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(size * 0.3),
-          ),
-        );
-      case 3:
-        return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: color,
+            color: _moodColors[rating] ?? AppColors.gold,
             borderRadius: BorderRadius.vertical(
-              top: Radius.circular(r),
-              bottom: Radius.circular(size * 0.15),
+              top: Radius.circular(width / 2),
+              bottom: Radius.circular(size * 0.12),
             ),
           ),
-        );
-      case 4:
-        return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.only(
-              topLeft: Radius.circular(r),
-              topRight: Radius.circular(r),
-              bottomLeft: Radius.circular(r),
-              bottomRight: Radius.circular(size * 0.15),
-            ),
-          ),
-        );
-      default:
-        return Container(
-          width: size,
-          height: size,
-          decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-        );
-    }
+        ),
+      ),
+    );
   }
 }
 
@@ -300,86 +266,57 @@ class _MoodScale extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          children: List.generate(5, (i) {
-            final rating = i + 1;
-            final selected = value == rating;
-            return Expanded(
-              child: Center(
-                child: _MoodPoint(
-                  rating: rating,
-                  selected: selected,
-                  dimmed: value != null && !selected,
-                  onTap: () => onChanged(selected ? null : rating),
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: List.generate(5, (i) {
+        final rating = i + 1;
+        final selected = value == rating;
+        return Expanded(
+          child: Semantics(
+            button: true,
+            selected: selected,
+            label: '${_moodLabel(rating)}, $rating sur 5',
+            child: InkWell(
+              onTap: () => onChanged(selected ? null : rating),
+              borderRadius: BorderRadius.circular(14),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 6),
+                child: Column(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.all(4),
+                      decoration: BoxDecoration(
+                        border: Border.all(
+                          color: selected ? AppColors.text : Colors.transparent,
+                          width: 2,
+                        ),
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                      child: _MoodShape(rating: rating, size: 38),
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      height: 34,
+                      child: Text(
+                        _moodLabel(rating),
+                        textAlign: TextAlign.center,
+                        maxLines: 2,
+                        style: TextStyle(
+                          fontSize: 12.5,
+                          height: 1.3,
+                          fontWeight:
+                              selected ? FontWeight.w800 : FontWeight.w500,
+                          color: selected ? AppColors.text : AppColors.muted,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
-            );
-          }),
-        ),
-        const SizedBox(height: 12),
-        SizedBox(
-          height: 22,
-          child: Center(
-            child: Text(
-              value == null
-                  ? 'Facultatif : vous pouvez écrire sans choisir.'
-                  : _moodLabel(value!),
-              style: TextStyle(
-                fontSize: value == null ? 14 : 16,
-                fontWeight: value == null ? FontWeight.w400 : FontWeight.w800,
-                color: value == null
-                    ? AppColors.muted
-                    : (_moodColors[value!] ?? AppColors.text),
-              ),
             ),
           ),
-        ),
-      ],
-    );
-  }
-}
-
-class _MoodPoint extends StatelessWidget {
-  const _MoodPoint({
-    required this.rating,
-    required this.selected,
-    required this.dimmed,
-    required this.onTap,
-  });
-
-  final int rating;
-  final bool selected;
-  final bool dimmed;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Semantics(
-      button: true,
-      selected: selected,
-      label: '${_moodLabel(rating)}, $rating sur 5',
-      child: InkWell(
-        onTap: onTap,
-        customBorder: const CircleBorder(),
-        child: SizedBox(
-          width: 58,
-          height: 58,
-          child: Center(
-            child: AnimatedOpacity(
-              duration: AppMotion.fast,
-              opacity: dimmed ? 0.3 : 1,
-              child: AnimatedScale(
-                duration: AppMotion.fast,
-                scale: selected ? 1.15 : 1,
-                child: _MoodShape(rating: rating, size: 38),
-              ),
-            ),
-          ),
-        ),
-      ),
+        );
+      }),
     );
   }
 }
@@ -393,38 +330,6 @@ const _kWeekdays = [
   'Lundi', 'Mardi', 'Mercredi', 'Jeudi', 'Vendredi', 'Samedi', 'Dimanche',
 ];
 
-class _WriteRow extends StatelessWidget {
-  const _WriteRow({required this.onTap});
-
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return Material(
-      color: AppColors.white,
-      borderRadius: BorderRadius.circular(20),
-      child: InkWell(
-        onTap: onTap,
-        borderRadius: BorderRadius.circular(20),
-        child: const Padding(
-          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 18),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Comment s\'est passée votre journée ?',
-                  style: TextStyle(fontSize: 16, color: AppColors.muted),
-                ),
-              ),
-              Icon(Icons.edit_outlined, size: 20, color: AppColors.teal),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-}
-
 class _JournalEntryRow extends StatelessWidget {
   const _JournalEntryRow({required this.entry, required this.onTap});
 
@@ -433,9 +338,8 @@ class _JournalEntryRow extends StatelessWidget {
 
   String get _formattedDate {
     final d = entry.createdAt;
-    return '${_kWeekdays[d.weekday - 1]} ${d.day} · '
-        '${d.hour.toString().padLeft(2, '0')} h '
-        '${d.minute.toString().padLeft(2, '0')}';
+    return '${_kWeekdays[d.weekday - 1]} ${d.day} à '
+        '${d.hour} h ${d.minute.toString().padLeft(2, '0')}';
   }
 
   @override
@@ -477,7 +381,7 @@ class _JournalEntryRow extends StatelessWidget {
                   Text(
                     mood == null
                         ? _formattedDate
-                        : '$_formattedDate · ${_moodLabel(mood)}',
+                        : '$_formattedDate, ${_moodLabel(mood).toLowerCase()}',
                     style: const TextStyle(
                       fontSize: 13.5,
                       color: AppColors.muted,
@@ -609,16 +513,16 @@ class _JournalEntrySheetState extends State<_JournalEntrySheet> {
                 ],
               ),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: 22),
               const Text(
-                'Comment vous sentez-vous ?',
+                'Votre humeur aujourd’hui (facultatif)',
                 style: TextStyle(
-                  fontSize: 18,
+                  fontSize: 16,
                   fontWeight: FontWeight.w800,
                   color: AppColors.text,
                 ),
               ),
-              const SizedBox(height: 14),
+              const SizedBox(height: 10),
               _MoodScale(
                 value: _moodRating,
                 onChanged: (v) => setState(() => _moodRating = v),
@@ -632,7 +536,7 @@ class _JournalEntrySheetState extends State<_JournalEntrySheet> {
                 textCapitalization: TextCapitalization.sentences,
                 style: const TextStyle(fontSize: 16.5, height: 1.5),
                 decoration: const InputDecoration(
-                  hintText: 'Écrivez librement, sans vous juger',
+                  hintText: 'Comment s’est passée votre journée ?',
                   alignLabelWithHint: true,
                   fillColor: AppColors.background,
                   contentPadding: EdgeInsets.all(16),
@@ -658,7 +562,7 @@ class _JournalEntrySheetState extends State<_JournalEntrySheet> {
                         child: CircularProgressIndicator(
                             strokeWidth: 2.4, color: Colors.white),
                       )
-                    : Text(isEditing ? 'Enregistrer' : 'Ajouter au journal'),
+                    : const Text('Enregistrer'),
               ),
               if (isEditing && widget.onDelete != null) ...[
                 const SizedBox(height: 8),
