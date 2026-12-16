@@ -97,3 +97,9 @@ logo/
 diplomes_factices/
 _sauvegarde_git/
 **/uploads/
+
+### Outils d'assistance ###
+.claude/
+CLAUDE.md
+.cursor/
+skills-claude.zip
