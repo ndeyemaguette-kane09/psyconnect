@@ -201,30 +201,30 @@ class _EmergencyCallScreenState extends State<EmergencyCallScreen> {
         if (mounted) setState(() => _joining = false);
       },
       participantLeft: (id) {},
+      readyToClose: () => _onEnded(),
     );
 
     await _jitsi.join(options, listener);
   }
 
   Future<void> _onEnded() async {
-    if (!mounted || _ended || _closedByOther) return;
+    if (!mounted || _ended || _closedByOther || _leaving) return;
     _leaving = true;
     _watch?.cancel();
     final start = widget.session.startedAt;
     final end = DateTime.now();
     final dur = start != null ? end.difference(start).inSeconds : 0;
 
+    setState(() {
+      _ended = true;
+      _durationSeconds = dur;
+    });
+
     try {
       await _sessionService.endSession(widget.session.id);
     } catch (_) {
       // l'autre participant a peut-être déjà appelé endSession
     }
-
-    if (!mounted) return;
-    setState(() {
-      _ended = true;
-      _durationSeconds = dur;
-    });
   }
 
   @override
