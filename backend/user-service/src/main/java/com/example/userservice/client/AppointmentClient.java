@@ -7,7 +7,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestTemplate;
 
-import com.example.userservice.security.SecurityUtils;
+import com.example.userservice.security.ServiceTokenProvider;
 
 import io.github.resilience4j.circuitbreaker.annotation.CircuitBreaker;
 import io.github.resilience4j.retry.annotation.Retry;
@@ -17,13 +17,16 @@ public class AppointmentClient {
 
     private final RestTemplate restTemplate;
     private final String appointmentServiceUrl;
+    private final ServiceTokenProvider serviceTokenProvider;
 
     public AppointmentClient(
             RestTemplate restTemplate,
-            @Value("${services.appointment.url}") String appointmentServiceUrl
+            @Value("${services.appointment.url}") String appointmentServiceUrl,
+            ServiceTokenProvider serviceTokenProvider
     ) {
         this.restTemplate = restTemplate;
         this.appointmentServiceUrl = appointmentServiceUrl;
+        this.serviceTokenProvider = serviceTokenProvider;
     }
 
     @CircuitBreaker(name = "appointmentService")
@@ -31,10 +34,7 @@ public class AppointmentClient {
     public boolean hasAppointmentBetween(Long psychologistId, Long patientId) {
 
         HttpHeaders headers = new HttpHeaders();
-        String authorization = SecurityUtils.currentAuthorizationHeader();
-        if (authorization != null) {
-            headers.set("Authorization", authorization);
-        }
+        headers.set("Authorization", serviceTokenProvider.authorizationHeader());
 
         Boolean result = restTemplate.exchange(
                 appointmentServiceUrl + "/appointments/exists/between"
@@ -57,10 +57,7 @@ public class AppointmentClient {
     public boolean hasCompletedAppointmentBetween(Long psychologistId, Long patientId) {
 
         HttpHeaders headers = new HttpHeaders();
-        String authorization = SecurityUtils.currentAuthorizationHeader();
-        if (authorization != null) {
-            headers.set("Authorization", authorization);
-        }
+        headers.set("Authorization", serviceTokenProvider.authorizationHeader());
 
         Boolean result = restTemplate.exchange(
                 appointmentServiceUrl + "/appointments/exists/between"
@@ -84,10 +81,7 @@ public class AppointmentClient {
     public boolean hasAcceptedAppointmentBetween(Long psychologistId, Long patientId) {
 
         HttpHeaders headers = new HttpHeaders();
-        String authorization = SecurityUtils.currentAuthorizationHeader();
-        if (authorization != null) {
-            headers.set("Authorization", authorization);
-        }
+        headers.set("Authorization", serviceTokenProvider.authorizationHeader());
 
         Boolean result = restTemplate.exchange(
                 appointmentServiceUrl + "/appointments/exists/between"
