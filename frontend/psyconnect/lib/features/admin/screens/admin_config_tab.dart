@@ -314,7 +314,7 @@ class _AdminConfigTabState extends State<AdminConfigTab> {
                     icon: Icons.chat_bubble_outline,
                     ink: AppColors.text,
                     title: 'Messages des utilisateurs',
-                    subtitle: 'Écrits depuis « Écrire à l\'équipe »',
+                    subtitle: 'Écrits depuis « Contacter l\'administrateur »',
                     count: _pendingMessages,
                     onTap: () => _open(const AdminSupportMessagesPage()),
                   ),

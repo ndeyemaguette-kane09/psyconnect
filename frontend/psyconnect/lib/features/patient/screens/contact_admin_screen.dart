@@ -99,7 +99,7 @@ class _ContactAdminScreenState extends State<ContactAdminScreen> {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              'Écrire à l\'équipe',
+              'Contacter l\'administrateur',
               style: Theme.of(context).textTheme.displayMedium,
             ),
             const SizedBox(height: 8),

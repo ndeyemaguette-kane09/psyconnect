@@ -278,7 +278,7 @@ class _PsychologistProfileScreenState
                     _MenuRow(
                       icon: Icons.chat_bubble_outline,
                       ink: AppColors.text,
-                      title: 'Écrire à l\'équipe',
+                      title: 'Contacter l\'administrateur',
                       onTap: () => _push((id) => ContactAdminScreen(
                             profileId: id,
                             role: UserRole.psychologist,
