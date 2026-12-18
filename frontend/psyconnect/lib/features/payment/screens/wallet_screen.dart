@@ -8,6 +8,7 @@ import '../models/payment_models.dart';
 import '../models/wallet_models.dart';
 import '../services/wallet_service.dart';
 import '../widgets/balance_card.dart';
+import 'card_registration_screen.dart';
 import 'wallet_transactions_screen.dart';
 
 const String _waveLogoAsset = 'assets/images/wave.png';
@@ -469,6 +470,7 @@ class _WalletAmountSheetState extends State<_WalletAmountSheet> {
   PaymentMethod _method = PaymentMethod.wave;
   bool _submitting = false;
   String? _error;
+  SavedCard? _card;
 
   static const _channels = [
     PaymentMethod.wave,
@@ -484,6 +486,30 @@ class _WalletAmountSheetState extends State<_WalletAmountSheet> {
   void initState() {
     super.initState();
     _amountController.addListener(() => setState(() {}));
+    SavedCardStore.read().then((card) {
+      if (!mounted) return;
+      setState(() {
+        _card = card;
+        if (card != null) _method = PaymentMethod.card;
+      });
+    });
+  }
+
+  Future<void> _addCard() async {
+    final card = await Navigator.of(context).push<SavedCard>(
+      MaterialPageRoute(builder: (_) => const CardRegistrationScreen()),
+    );
+    if (card != null && mounted) {
+      setState(() {
+        _card = card;
+        _error = null;
+      });
+    }
+  }
+
+  Future<void> _removeCard() async {
+    await SavedCardStore.clear();
+    if (mounted) setState(() => _card = null);
   }
 
   @override
@@ -503,6 +529,10 @@ class _WalletAmountSheetState extends State<_WalletAmountSheet> {
     }
     if (widget.maxAmount != null && amount > widget.maxAmount!) {
       setState(() => _error = 'Le montant dépasse votre solde disponible.');
+      return;
+    }
+    if (_method == PaymentMethod.card && _card == null) {
+      setState(() => _error = 'Ajoutez d\'abord une carte.');
       return;
     }
 
@@ -604,6 +634,15 @@ class _WalletAmountSheetState extends State<_WalletAmountSheet> {
                       ? null
                       : () => setState(() => _method = channel),
                 ),
+                if (channel == PaymentMethod.card &&
+                    _method == PaymentMethod.card) ...[
+                  const SizedBox(height: 8),
+                  _SavedCardRow(
+                    card: _card,
+                    onAdd: _submitting ? null : _addCard,
+                    onRemove: _submitting ? null : _removeCard,
+                  ),
+                ],
                 if (channel != _channels.last) const SizedBox(height: 10),
               ],
 
@@ -782,6 +821,58 @@ class _MethodOption extends StatelessWidget {
             child: selected
                 ? const Icon(Icons.check, color: Colors.white, size: 14)
                 : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SavedCardRow extends StatelessWidget {
+  const _SavedCardRow({
+    required this.card,
+    required this.onAdd,
+    required this.onRemove,
+  });
+
+  final SavedCard? card;
+  final VoidCallback? onAdd;
+  final VoidCallback? onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final saved = card;
+    if (saved == null) {
+      return OutlinedButton.icon(
+        onPressed: onAdd,
+        icon: const Icon(Icons.add_card_outlined, size: 18),
+        label: const Text('Ajouter une carte'),
+      );
+    }
+    return AppCard(
+      padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md, vertical: 10),
+      color: AppColors.tealSoft,
+      child: Row(
+        children: [
+          const Icon(Icons.credit_card, color: AppColors.teal, size: 20),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              '${saved.masked}  ·  ${saved.expiry}',
+              style: const TextStyle(
+                fontWeight: FontWeight.w600,
+                fontSize: 13.5,
+                color: AppColors.text,
+              ),
+            ),
+          ),
+          TextButton(onPressed: onAdd, child: const Text('Changer')),
+          IconButton(
+            onPressed: onRemove,
+            tooltip: 'Retirer la carte',
+            icon: const Icon(Icons.delete_outline,
+                size: 20, color: AppColors.muted),
           ),
         ],
       ),
