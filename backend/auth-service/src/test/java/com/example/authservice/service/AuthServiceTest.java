@@ -63,7 +63,8 @@ class AuthServiceTest {
                 jwtService,
                 passwordResetMailer,
                 resetRequestThrottle,
-                accessRevocationService
+                accessRevocationService,
+                new LoginAttemptThrottle()
         );
     }
 
@@ -208,6 +209,7 @@ class AuthServiceTest {
         User user = buildUser(1L, request.getEmail(), "patient1", Role.PATIENT, false);
 
         when(userRepository.findByEmail(request.getEmail())).thenReturn(Optional.of(user));
+        when(passwordEncoder.matches(request.getPassword(), user.getPassword())).thenReturn(true);
 
         RuntimeException ex = assertThrows(RuntimeException.class, () -> authService.login(request));
 

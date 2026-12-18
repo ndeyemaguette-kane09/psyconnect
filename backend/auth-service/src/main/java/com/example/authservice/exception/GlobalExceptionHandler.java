@@ -47,6 +47,19 @@ public class GlobalExceptionHandler {
                 .body(error);
     }
 
+    @ExceptionHandler(TooManyLoginAttemptsException.class)
+    public ResponseEntity<Map<String, String>>
+    handleTooManyLoginAttempts(TooManyLoginAttemptsException ex) {
+
+        Map<String, String> error = new LinkedHashMap<>();
+        error.put("message", ex.getMessage());
+        error.put("errorCode", "TOO_MANY_ATTEMPTS");
+
+        return ResponseEntity
+                .status(HttpStatus.TOO_MANY_REQUESTS)
+                .body(error);
+    }
+
     @ExceptionHandler(RuntimeException.class)
     public ResponseEntity<Map<String, String>>
     handleRuntimeException(

@@ -9,6 +9,7 @@ import com.example.authservice.dto.ForgotPasswordRequest;
 import com.example.authservice.dto.ForgotPasswordResponse;
 import com.example.authservice.dto.LoginRequest;
 import com.example.authservice.exception.BannedAccountException;
+import com.example.authservice.exception.TooManyLoginAttemptsException;
 import com.example.authservice.dto.MessageResponse;
 import com.example.authservice.dto.RegisterRequest;
 import com.example.authservice.dto.ResetPasswordWithCodeRequest;
@@ -40,6 +41,7 @@ public class AuthService {
     private final PasswordResetMailer passwordResetMailer;
     private final ResetRequestThrottle resetRequestThrottle;
     private final AccessRevocationService accessRevocationService;
+    private final LoginAttemptThrottle loginAttemptThrottle;
 
     public AuthService(UserRepository userRepository,
                        PasswordResetCodeRepository passwordResetCodeRepository,
@@ -47,7 +49,8 @@ public class AuthService {
                        JwtService jwtService,
                        PasswordResetMailer passwordResetMailer,
                        ResetRequestThrottle resetRequestThrottle,
-                       AccessRevocationService accessRevocationService) {
+                       AccessRevocationService accessRevocationService,
+                       LoginAttemptThrottle loginAttemptThrottle) {
 
         this.userRepository = userRepository;
         this.passwordResetCodeRepository = passwordResetCodeRepository;
@@ -56,6 +59,7 @@ public class AuthService {
         this.passwordResetMailer = passwordResetMailer;
         this.resetRequestThrottle = resetRequestThrottle;
         this.accessRevocationService = accessRevocationService;
+        this.loginAttemptThrottle = loginAttemptThrottle;
     }
 
     public MessageResponse register(RegisterRequest request) {
@@ -108,17 +112,23 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
 
-        User user = userRepository.findByEmail(request.getEmail())
-                .orElseThrow(() -> new RuntimeException("E-mail ou mot de passe incorrect"));
+        if (loginAttemptThrottle.isBlocked(request.getEmail())) {
+            throw new TooManyLoginAttemptsException();
+        }
 
-        boolean passwordMatches = passwordEncoder.matches(
+        User user = userRepository.findByEmail(request.getEmail()).orElse(null);
+
+        boolean passwordMatches = user != null && passwordEncoder.matches(
                 request.getPassword(),
                 user.getPassword()
         );
 
         if (!passwordMatches) {
+            loginAttemptThrottle.recordFailure(request.getEmail());
             throw new RuntimeException("E-mail ou mot de passe incorrect");
         }
+
+        loginAttemptThrottle.reset(request.getEmail());
 
         if (!user.isEnabled()) {
             throw new BannedAccountException();
