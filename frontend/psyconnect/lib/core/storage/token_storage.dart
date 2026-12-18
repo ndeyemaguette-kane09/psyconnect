@@ -20,12 +20,10 @@ class TokenStorage {
     required int userId,
     required String pseudo,
   }) async {
-    await Future.wait([
-      _storage.write(key: _keyToken, value: token),
-      _storage.write(key: _keyRole, value: role),
-      _storage.write(key: _keyUserId, value: userId.toString()),
-      _storage.write(key: _keyPseudo, value: pseudo),
-    ]);
+    await _storage.write(key: _keyToken, value: token);
+    await _storage.write(key: _keyRole, value: role);
+    await _storage.write(key: _keyUserId, value: userId.toString());
+    await _storage.write(key: _keyPseudo, value: pseudo);
   }
 
   // id du UserProfile et du profil métier (PatientProfile ou PsychologistProfile),
