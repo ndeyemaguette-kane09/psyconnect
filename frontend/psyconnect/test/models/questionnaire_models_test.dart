@@ -17,10 +17,10 @@ Questionnaire questionnaire(QuestionnaireType type, List<int>? answers) {
 
 void main() {
   group('Questionnaire.signalsImmediateRisk', () {
-    test('alerte quand l\'item 9 du PHQ-9 vaut 2', () {
+    test('alerte dès que l\'item 9 du PHQ-9 vaut 1', () {
       final q = questionnaire(
         QuestionnaireType.PHQ9,
-        [0, 0, 0, 0, 0, 0, 0, 0, 2],
+        [0, 0, 0, 0, 0, 0, 0, 0, 1],
       );
 
       expect(q.signalsImmediateRisk, isTrue);
@@ -36,10 +36,10 @@ void main() {
       expect(q.signalsImmediateRisk, isTrue);
     });
 
-    test('n\'alerte pas quand l\'item 9 vaut 1', () {
+    test('n\'alerte pas quand l\'item 9 vaut 0', () {
       final q = questionnaire(
         QuestionnaireType.PHQ9,
-        [3, 3, 3, 3, 3, 3, 3, 3, 1],
+        [3, 3, 3, 3, 3, 3, 3, 3, 0],
       );
 
       expect(q.signalsImmediateRisk, isFalse);

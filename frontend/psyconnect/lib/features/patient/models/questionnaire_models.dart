@@ -140,7 +140,7 @@ const kEpdsQuestions = [
 ];
 
 const int kPhq9RiskItemIndex = 8;
-const int kRiskThreshold = 2;
+const int kRiskThreshold = 1;
 const int kEpdsRiskItemIndex = 9;
 const int kEpdsRiskThreshold = 1;
 
