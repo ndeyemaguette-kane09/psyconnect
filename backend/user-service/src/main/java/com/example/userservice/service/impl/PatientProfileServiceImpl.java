@@ -294,13 +294,14 @@ public class PatientProfileServiceImpl
     }
 
     @Override
+    @Transactional
     public WalletResponse depositToWallet(
             Long patientId, Double amount, String method, Long callerAuthUserId
     ) {
 
         validatePositiveAmount(amount);
 
-        PatientProfile patientProfile = findOwnedPatientProfile(patientId, callerAuthUserId);
+        PatientProfile patientProfile = findOwnedPatientProfileForUpdate(patientId, callerAuthUserId);
 
         double newBalance = currentBalance(patientProfile) + amount;
         patientProfile.setWalletBalance(newBalance);
@@ -324,13 +325,14 @@ public class PatientProfileServiceImpl
     }
 
     @Override
+    @Transactional
     public WalletResponse withdrawFromWallet(
             Long patientId, Double amount, String method, Long callerAuthUserId
     ) {
 
         validatePositiveAmount(amount);
 
-        PatientProfile patientProfile = findOwnedPatientProfile(patientId, callerAuthUserId);
+        PatientProfile patientProfile = findOwnedPatientProfileForUpdate(patientId, callerAuthUserId);
 
         double balance = currentBalance(patientProfile);
         if (balance < amount) {
@@ -369,7 +371,7 @@ public class PatientProfileServiceImpl
 
         validatePositiveAmount(amount);
 
-        PatientProfile patientProfile = findOwnedPatientProfile(patientId, callerAuthUserId);
+        PatientProfile patientProfile = findOwnedPatientProfileForUpdate(patientId, callerAuthUserId);
 
         if (operationKey != null) {
             if (cancelledWalletOperationRepository.existsById(operationKey)) {
@@ -403,7 +405,7 @@ public class PatientProfileServiceImpl
     @Override
     @Transactional
     public WalletResponse creditWalletAsService(Long patientId, Double amount, String operationKey) {
-        PatientProfile patientProfile = patientProfileRepository.findById(patientId)
+        PatientProfile patientProfile = patientProfileRepository.findByIdForUpdate(patientId)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient profile not found"));
         return credit(patientProfile, amount, operationKey);
     }
@@ -411,7 +413,7 @@ public class PatientProfileServiceImpl
     @Override
     @Transactional
     public WalletResponse reverseDebitAsService(Long patientId, String operationKey) {
-        PatientProfile patientProfile = patientProfileRepository.findById(patientId)
+        PatientProfile patientProfile = patientProfileRepository.findByIdForUpdate(patientId)
                 .orElseThrow(() -> new ResourceNotFoundException("Patient profile not found"));
 
         if (operationKey == null || operationKey.isBlank()) {
@@ -498,6 +500,21 @@ public class PatientProfileServiceImpl
 
         PatientProfile patientProfile =
                 patientProfileRepository.findById(patientId)
+                        .orElseThrow(() ->
+                                new ResourceNotFoundException(
+                                        "Patient profile not found"
+                                )
+                        );
+
+        checkOwnership(patientProfile, callerAuthUserId);
+
+        return patientProfile;
+    }
+
+    private PatientProfile findOwnedPatientProfileForUpdate(Long patientId, Long callerAuthUserId) {
+
+        PatientProfile patientProfile =
+                patientProfileRepository.findByIdForUpdate(patientId)
                         .orElseThrow(() ->
                                 new ResourceNotFoundException(
                                         "Patient profile not found"

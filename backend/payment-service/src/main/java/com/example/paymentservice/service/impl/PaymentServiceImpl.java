@@ -12,6 +12,7 @@ import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import com.example.paymentservice.client.AppointmentClient;
 import com.example.paymentservice.client.NotificationClient;
@@ -294,7 +295,10 @@ public class PaymentServiceImpl implements PaymentService {
 
     // retrait simulé : vérifie le solde et enregistre le mouvement (statut COMPLETED d'emblée)
     @Override
+    @Transactional
     public WithdrawalResponse withdraw(Long psychologistId, BigDecimal amount, String method) {
+
+        withdrawalRepository.lockWalletOf(psychologistId);
 
         PsychologistWalletResponse wallet = getPsychologistWallet(psychologistId);
 
