@@ -65,6 +65,13 @@ public class SessionExpiryScheduler {
         }
 
         session.setEndedAt(now);
+
+        if (session.getPsychologistJoinedAt() == null) {
+            session.setStatus(SessionStatus.CANCELLED);
+            sessionRepository.save(session);
+            return;
+        }
+
         session.setStatus(SessionStatus.COMPLETED);
         sessionRepository.save(session);
 

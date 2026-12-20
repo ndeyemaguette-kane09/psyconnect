@@ -54,6 +54,9 @@ public class Appointment {
 
     private LocalDateTime cancelledAt;
 
+    @Column(columnDefinition = "boolean default false")
+    private Boolean psychologistAbsent = Boolean.FALSE;
+
     @Enumerated(EnumType.STRING)
     private ConsultationType previousConsultationType;
 

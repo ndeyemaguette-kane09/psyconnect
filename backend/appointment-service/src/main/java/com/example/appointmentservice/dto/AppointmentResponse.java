@@ -26,6 +26,7 @@ public class AppointmentResponse {
 
     private CancellationReason cancellationReason;
     private LocalDateTime cancelledAt;
+    private Boolean psychologistAbsent;
 
     private ConsultationType previousConsultationType;
     private Boolean modalityChangePending;

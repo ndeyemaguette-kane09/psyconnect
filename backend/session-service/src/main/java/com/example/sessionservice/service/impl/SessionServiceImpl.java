@@ -14,6 +14,7 @@ import com.example.sessionservice.client.NotificationClient;
 import com.example.sessionservice.client.PaymentClient;
 import com.example.sessionservice.dto.AdminEmergencySessionResponse;
 import com.example.sessionservice.dto.AppointmentDto;
+import com.example.sessionservice.dto.AttendanceResponse;
 import com.example.sessionservice.dto.SessionResponse;
 import com.example.sessionservice.dto.StartEmergencySessionRequest;
 import com.example.sessionservice.dto.StartSessionRequest;
@@ -74,7 +75,7 @@ public class SessionServiceImpl implements SessionService {
             Optional<Session> existing = sessionRepository
                     .findFirstByAppointmentIdAndStatus(appt.getId(), SessionStatus.IN_PROGRESS);
             if (existing.isPresent()) {
-                return mapToResponse(existing.get());
+                return mapToResponse(recordArrival(existing.get()));
             }
 
             if (!"CONFIRMED".equals(appt.getStatus())) {
@@ -108,8 +109,42 @@ public class SessionServiceImpl implements SessionService {
             session.setMeetingToken(roomName);
             session.setStartedAt(LocalDateTime.now());
 
-            return mapToResponse(sessionRepository.save(session));
+            return mapToResponse(recordArrival(session));
         }
+    }
+
+    private Session recordArrival(Session session) {
+        LocalDateTime now = LocalDateTime.now();
+        if (SecurityUtils.hasRole("PATIENT") && session.getPatientJoinedAt() == null) {
+            session.setPatientJoinedAt(now);
+            return sessionRepository.save(session);
+        }
+        if (SecurityUtils.hasRole("PSYCHOLOGIST") && session.getPsychologistJoinedAt() == null) {
+            session.setPsychologistJoinedAt(now);
+            return sessionRepository.save(session);
+        }
+        return session.getId() == null ? sessionRepository.save(session) : session;
+    }
+
+    @Override
+    public AttendanceResponse getAttendance(Long appointmentId) {
+        if (!SecurityUtils.hasRole("SERVICE") && !SecurityUtils.hasRole("ADMIN")) {
+            throw new ForbiddenOperationException("Réservé à l'administrateur");
+        }
+        List<Session> sessions = sessionRepository.findByAppointmentId(appointmentId);
+        AttendanceResponse response = new AttendanceResponse();
+        response.setAppointmentId(appointmentId);
+        response.setPatientJoinedAt(sessions.stream()
+                .map(Session::getPatientJoinedAt)
+                .filter(t -> t != null)
+                .min(LocalDateTime::compareTo)
+                .orElse(null));
+        response.setPsychologistJoinedAt(sessions.stream()
+                .map(Session::getPsychologistJoinedAt)
+                .filter(t -> t != null)
+                .min(LocalDateTime::compareTo)
+                .orElse(null));
+        return response;
     }
 
     private void checkEmergencyParticipant(Session session) {
@@ -329,6 +364,7 @@ public class SessionServiceImpl implements SessionService {
         r.setEmergencyMode(s.getEmergencyMode());
         r.setEmergencyPatientId(s.getEmergencyPatientId());
         r.setEmergencyPsychologistId(s.getEmergencyPsychologistId());
+        r.setPatientJoinedAt(s.getPatientJoinedAt());
         r.setPsychologistJoinedAt(s.getPsychologistJoinedAt());
         r.setDeclinedByPsychologist(Boolean.TRUE.equals(s.getDeclinedByPsychologist()));
         if (s.getStartedAt() != null && s.getEndedAt() != null) {

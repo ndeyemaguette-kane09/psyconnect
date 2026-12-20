@@ -179,7 +179,10 @@ class _CancelledAppointmentScreenState
         return AppNoticeCard(
           icon: Icons.undo_rounded,
           title: 'Remboursé au patient : ${formatAmount(amount)} F CFA',
-          message: appointment.cancellationReason == null ||
+          message: appointment.psychologistAbsent
+              ? 'Vous n\'avez pas rejoint la séance : le patient a été '
+                  'remboursé. Ce montant n\'entre pas dans vos revenus.'
+              : appointment.cancellationReason == null ||
                   appointment.cancellationReason == CancellationReason.patient
               ? 'Annulé plus de 48 h avant : patient remboursé.'
               : 'L\'annulation ne venait pas du patient : il a été remboursé '
@@ -190,7 +193,9 @@ class _CancelledAppointmentScreenState
       return AppNoticeCard(
         icon: Icons.check_circle_outline,
         title: 'Remboursé : ${formatAmount(amount)} F CFA',
-        message: appointment.cancellationReason == null ||
+        message: appointment.psychologistAbsent
+            ? 'Remboursé en totalité sur votre solde$when.'
+            : appointment.cancellationReason == null ||
                 appointment.cancellationReason == CancellationReason.patient
             ? 'Remboursé sur votre solde$when.'
             : 'Remboursé en totalité sur votre solde$when.',
@@ -233,6 +238,12 @@ class _CancelledAppointmentScreenState
   }
 
   String _reasonText(Appointment appointment) {
+    if (appointment.psychologistAbsent) {
+      return widget.viewedByPsychologist
+          ? 'Vous n\'avez pas rejoint la consultation : elle a été annulée.'
+          : 'Votre psychologue n\'a pas rejoint la consultation : '
+              'elle a été annulée.';
+    }
     if (widget.viewedByPsychologist) {
       switch (appointment.cancellationReason) {
         case CancellationReason.patient:

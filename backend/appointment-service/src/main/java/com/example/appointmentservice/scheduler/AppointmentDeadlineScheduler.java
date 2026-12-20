@@ -10,9 +10,12 @@ import org.springframework.stereotype.Component;
 
 import com.example.appointmentservice.client.NotificationClient;
 import com.example.appointmentservice.client.PaymentClient;
+import com.example.appointmentservice.client.SessionClient;
+import com.example.appointmentservice.dto.SessionAttendance;
 import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.entity.AppointmentStatus;
 import com.example.appointmentservice.entity.CancellationReason;
+import com.example.appointmentservice.entity.ConsultationType;
 import com.example.appointmentservice.repository.AppointmentRepository;
 
 @Component
@@ -33,15 +36,18 @@ public class AppointmentDeadlineScheduler {
     private final AppointmentRepository appointmentRepository;
     private final NotificationClient notificationClient;
     private final PaymentClient paymentClient;
+    private final SessionClient sessionClient;
 
     public AppointmentDeadlineScheduler(
             AppointmentRepository appointmentRepository,
             NotificationClient notificationClient,
-            PaymentClient paymentClient
+            PaymentClient paymentClient,
+            SessionClient sessionClient
     ) {
         this.appointmentRepository = appointmentRepository;
         this.notificationClient = notificationClient;
         this.paymentClient = paymentClient;
+        this.sessionClient = sessionClient;
     }
 
     @Scheduled(fixedRate = 5 * 60 * 1000)
@@ -91,8 +97,18 @@ public class AppointmentDeadlineScheduler {
             return;
         }
 
+        if (isRemote(appointment)) {
+            SessionAttendance attendance = sessionClient.getAttendance(appointment.getId());
+            if (attendance == null || attendance.getPsychologistJoinedAt() == null) {
+                cancelForPsychologistAbsence(appointment, now);
+                return;
+            }
+        }
+
         appointment.setStatus(AppointmentStatus.COMPLETED);
         appointmentRepository.save(appointment);
+
+        paymentClient.releaseForPsychologist(appointment.getId());
 
         LOGGER.info("Rendez-vous {} clôturé automatiquement (créneau terminé)",
                 appointment.getId());
@@ -104,6 +120,47 @@ public class AppointmentDeadlineScheduler {
                         + " est terminée. Vous pouvez laisser un avis sur votre psychologue.",
                 "APPOINTMENT",
                 "PATIENT",
+                appointment.getId()
+        );
+    }
+
+    private boolean isRemote(Appointment appointment) {
+        return appointment.getConsultationType() == ConsultationType.VIDEO
+                || appointment.getConsultationType() == ConsultationType.AUDIO;
+    }
+
+    private void cancelForPsychologistAbsence(Appointment appointment, LocalDateTime now) {
+
+        appointment.setStatus(AppointmentStatus.CANCELLED);
+        appointment.setPsychologistAbsent(true);
+        appointment.setCancelledAt(now);
+        appointmentRepository.save(appointment);
+
+        paymentClient.refundCompletedPayments(appointment.getId(), appointment.getPatientId());
+
+        LOGGER.info("Rendez-vous {} annulé : le psychologue n'a pas rejoint la consultation",
+                appointment.getId());
+
+        String when = appointment.getStartTime().format(DATE_TIME);
+
+        notificationClient.sendAboutAppointment(
+                appointment.getPatientId(),
+                "Séance non tenue",
+                "Votre psychologue n'a pas rejoint la consultation du " + when + ". "
+                        + "Votre paiement vous a été intégralement remboursé sur votre solde PsyConnect. "
+                        + "Vous pouvez réserver un autre créneau ou signaler ce psychologue.",
+                "APPOINTMENT",
+                "PATIENT",
+                appointment.getId()
+        );
+
+        notificationClient.sendAboutAppointment(
+                appointment.getPsychologistId(),
+                "Séance non tenue",
+                "Vous n'avez pas rejoint la consultation du " + when + ". "
+                        + "Le patient a été remboursé et ce montant n'entre pas dans vos revenus.",
+                "APPOINTMENT",
+                "PSYCHOLOGIST",
                 appointment.getId()
         );
     }

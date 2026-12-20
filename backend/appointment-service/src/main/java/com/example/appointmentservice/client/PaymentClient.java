@@ -86,6 +86,29 @@ public class PaymentClient {
         );
     }
 
+    @CircuitBreaker(name = "paymentService")
+    @Retry(name = "paymentService", fallbackMethod = "fallbackRelease")
+    public void releaseForPsychologist(Long appointmentId) {
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", serviceTokenProvider.authorizationHeader());
+
+        restTemplate.exchange(
+                paymentServiceUrl + "/payments/appointment/" + appointmentId + "/release",
+                HttpMethod.POST,
+                new HttpEntity<>(headers),
+                Void.class
+        );
+    }
+
+    private void fallbackRelease(Long appointmentId, Throwable t) {
+        LOGGER.error(
+                "Paiement du rendez-vous {} non libéré pour le psychologue : payment-service indisponible.",
+                appointmentId,
+                t
+        );
+    }
+
     private void fallbackRefund(Long appointmentId, Long patientId, Throwable t) {
         LOGGER.error(
                 "Remboursement automatique impossible pour le rendez-vous {} (patient {}) : "

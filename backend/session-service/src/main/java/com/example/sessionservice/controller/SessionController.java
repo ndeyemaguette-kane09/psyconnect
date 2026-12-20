@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.example.sessionservice.dto.AttendanceResponse;
 import com.example.sessionservice.dto.SessionResponse;
 import com.example.sessionservice.dto.StartEmergencySessionRequest;
 import com.example.sessionservice.dto.StartSessionRequest;
@@ -78,5 +79,10 @@ public class SessionController {
             @PathVariable Long appointmentId
     ) {
         return ResponseEntity.ok(sessionService.getSessionsByAppointmentId(appointmentId));
+    }
+
+    @GetMapping("/appointment/{appointmentId}/attendance")
+    public ResponseEntity<AttendanceResponse> getAttendance(@PathVariable Long appointmentId) {
+        return ResponseEntity.ok(sessionService.getAttendance(appointmentId));
     }
 }

@@ -397,6 +397,11 @@ public class AppointmentServiceImpl
             }
         }
 
+        if (newStatus == AppointmentStatus.COMPLETED
+                || (newStatus == AppointmentStatus.CANCELLED && !refunded)) {
+            paymentClient.releaseForPsychologist(appointment.getId());
+        }
+
         String title;
         String message;
 
@@ -803,6 +808,10 @@ public class AppointmentServiceImpl
 
         response.setCancelledAt(
                 appointment.getCancelledAt()
+        );
+
+        response.setPsychologistAbsent(
+                Boolean.TRUE.equals(appointment.getPsychologistAbsent())
         );
 
         response.setPreviousConsultationType(

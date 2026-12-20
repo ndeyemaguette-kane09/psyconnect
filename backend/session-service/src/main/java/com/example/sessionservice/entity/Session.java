@@ -38,6 +38,8 @@ public class Session {
     private LocalDateTime startedAt;
     private LocalDateTime endedAt;
 
+    private LocalDateTime patientJoinedAt;
+
     private LocalDateTime psychologistJoinedAt;
 
     @Column(columnDefinition = "boolean default false")

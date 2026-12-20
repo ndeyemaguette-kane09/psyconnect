@@ -161,6 +161,7 @@ class Appointment {
   final DateTime createdAt;
   final CancellationReason? cancellationReason;
   final DateTime? cancelledAt;
+  final bool psychologistAbsent;
   final ConsultationType? previousConsultationType;
   final bool modalityChangePending;
 
@@ -175,6 +176,7 @@ class Appointment {
     required this.createdAt,
     this.cancellationReason,
     this.cancelledAt,
+    this.psychologistAbsent = false,
     this.previousConsultationType,
     this.modalityChangePending = false,
   });
@@ -198,6 +200,7 @@ class Appointment {
       cancelledAt: json['cancelledAt'] != null
           ? DateTime.parse(json['cancelledAt'] as String)
           : null,
+      psychologistAbsent: json['psychologistAbsent'] as bool? ?? false,
       previousConsultationType: json['previousConsultationType'] != null
           ? ConsultationTypeX.fromApiValue(
               json['previousConsultationType'] as String)
