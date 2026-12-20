@@ -7,6 +7,7 @@ import static org.mockito.Mockito.*;
 import java.time.LocalDateTime;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -24,7 +25,9 @@ import com.example.appointmentservice.client.NotificationClient;
 import com.example.appointmentservice.client.PaymentClient;
 import com.example.appointmentservice.dto.AppointmentResponse;
 import com.example.appointmentservice.dto.CreateAppointmentRequest;
+import com.example.appointmentservice.entity.Appointment;
 import com.example.appointmentservice.entity.AppointmentStatus;
+import com.example.appointmentservice.exception.ForbiddenOperationException;
 import com.example.appointmentservice.entity.ConsultationType;
 import com.example.appointmentservice.repository.AppointmentRepository;
 import com.example.appointmentservice.service.OwnershipResolver;
@@ -197,5 +200,58 @@ class AppointmentServiceImplTest {
         req.setEndTime(LocalDateTime.now().minusHours(23));
 
         assertThrows(RuntimeException.class, () -> service.createAppointment(req));
+    }
+
+    // --- Refus d'un rendez-vous par le psychologue ---
+
+    private void authenticateAsPsychologist() {
+        var auth = new UsernamePasswordAuthenticationToken(
+                String.valueOf(PSYCHOLOGIST_ID),
+                null,
+                List.of(new SimpleGrantedAuthority("ROLE_PSYCHOLOGIST"))
+        );
+        SecurityContextHolder.getContext().setAuthentication(auth);
+        when(ownershipResolver.resolveOwnPsychologistId()).thenReturn(PSYCHOLOGIST_ID);
+    }
+
+    private Appointment appointmentWithStatus(AppointmentStatus status) {
+        Appointment appointment = new Appointment();
+        appointment.setId(10L);
+        appointment.setPatientId(PATIENT_ID);
+        appointment.setPsychologistId(PSYCHOLOGIST_ID);
+        appointment.setStartTime(LocalDateTime.now().plusDays(1));
+        appointment.setEndTime(LocalDateTime.now().plusDays(1).plusHours(1));
+        appointment.setConsultationType(ConsultationType.VIDEO);
+        appointment.setStatus(status);
+        return appointment;
+    }
+
+    @Test
+    @DisplayName("Refus d'un rendez-vous déjà confirmé -> interdit")
+    void updateStatus_rejectConfirmedAppointment_throwsForbidden() {
+        authenticateAsPsychologist();
+        when(appointmentRepository.findById(10L))
+                .thenReturn(Optional.of(appointmentWithStatus(AppointmentStatus.CONFIRMED)));
+
+        assertThrows(ForbiddenOperationException.class,
+                () -> service.updateAppointmentStatus(10L, "REJECTED"));
+
+        verify(appointmentRepository, never()).save(any());
+        verify(paymentClient, never()).refundAsService(anyLong(), anyLong());
+    }
+
+    @Test
+    @DisplayName("Refus d'un nouveau créneau déjà payé -> patient remboursé")
+    void updateStatus_rejectPaidPendingAppointment_refundsPatient() {
+        authenticateAsPsychologist();
+        Appointment appointment = appointmentWithStatus(AppointmentStatus.PENDING);
+        when(appointmentRepository.findById(10L)).thenReturn(Optional.of(appointment));
+        when(appointmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(paymentClient.hasCompletedPayment(10L)).thenReturn(true);
+
+        service.updateAppointmentStatus(10L, "REJECTED");
+
+        assertEquals(AppointmentStatus.REJECTED, appointment.getStatus());
+        verify(paymentClient).refundAsService(10L, PATIENT_ID);
     }
 }

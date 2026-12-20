@@ -343,6 +343,12 @@ public class AppointmentServiceImpl
                 );
             }
         }
+        if (newStatus == AppointmentStatus.REJECTED
+                && appointment.getStatus() != AppointmentStatus.PENDING) {
+            throw new ForbiddenOperationException(
+                    "Seule une demande en attente peut être refusée"
+            );
+        }
         if (newStatus == AppointmentStatus.CANCELLED && callerIsPsychologist) {
             throw new ForbiddenOperationException(
                     "Seul le patient peut annuler ce rendez-vous"
@@ -397,6 +403,12 @@ public class AppointmentServiceImpl
             }
         }
 
+        if (newStatus == AppointmentStatus.REJECTED
+                && paymentClient.hasCompletedPayment(appointment.getId())) {
+            paymentClient.refundAsService(appointment.getId(), appointment.getPatientId());
+            refunded = true;
+        }
+
         if (newStatus == AppointmentStatus.COMPLETED
                 || (newStatus == AppointmentStatus.CANCELLED && !refunded)) {
             paymentClient.releaseForPsychologist(appointment.getId());
@@ -415,7 +427,9 @@ public class AppointmentServiceImpl
                 break;
             case REJECTED:
                 title = "Rendez-vous refusé";
-                message = "Votre rendez-vous a été refusé par le psychologue.";
+                message = refunded
+                        ? "Votre psychologue n'a pas accepté le nouveau créneau. Votre paiement vous a été intégralement remboursé sur votre solde PsyConnect."
+                        : "Votre rendez-vous a été refusé par le psychologue.";
                 break;
             case CANCELLED:
                 title = "Rendez-vous annulé";

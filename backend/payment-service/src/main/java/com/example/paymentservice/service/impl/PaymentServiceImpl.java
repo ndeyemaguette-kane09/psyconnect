@@ -362,7 +362,8 @@ public class PaymentServiceImpl implements PaymentService {
                     "Vous ne pouvez demander le remboursement que de vos propres rendez-vous"
             );
         }
-        if (!"CANCELLED".equals(appointment.getStatus())) {
+        boolean rejectedBySystem = systemCancellation && "REJECTED".equals(appointment.getStatus());
+        if (!"CANCELLED".equals(appointment.getStatus()) && !rejectedBySystem) {
             throw new RuntimeException(
                     "Seul un rendez-vous annulé peut être remboursé"
             );

@@ -87,6 +87,22 @@ public class PaymentClient {
     }
 
     @CircuitBreaker(name = "paymentService")
+    @Retry(name = "paymentService", fallbackMethod = "fallbackRefund")
+    public void refundAsService(Long appointmentId, Long patientId) {
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", serviceTokenProvider.authorizationHeader());
+
+        restTemplate.exchange(
+                paymentServiceUrl + "/payments/appointment/" + appointmentId
+                        + "/refund?patientId=" + patientId,
+                HttpMethod.POST,
+                new HttpEntity<>(headers),
+                Void.class
+        );
+    }
+
+    @CircuitBreaker(name = "paymentService")
     @Retry(name = "paymentService", fallbackMethod = "fallbackRelease")
     public void releaseForPsychologist(Long appointmentId) {
 
