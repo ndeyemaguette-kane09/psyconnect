@@ -64,6 +64,7 @@ public class WalletOutbox {
             List<WalletOperation> operations = new ArrayList<>();
             for (Payment payment : payments) {
                 payment.setStatus(PaymentStatus.REFUNDED);
+                payment.setRefundedAt(LocalDateTime.now());
                 paymentRepository.save(payment);
 
                 WalletOperation operation = newOperation(WalletOperationType.CREDIT, payment);

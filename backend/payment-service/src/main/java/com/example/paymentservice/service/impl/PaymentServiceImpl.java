@@ -156,6 +156,7 @@ public class PaymentServiceImpl implements PaymentService {
         payment.setPsychologistId(appointment.getPsychologistId());
         payment.setPatientId(appointment.getPatientId());
         payment.setAppointmentStartTime(appointment.getStartTime());
+        payment.setAwaitingSession(true);
 
         Payment pendingPayment = paymentRepository.save(payment);
 
@@ -267,6 +268,14 @@ public class PaymentServiceImpl implements PaymentService {
         PsychologistRevenueResponse revenue = getPsychologistRevenue(psychologistId);
         BigDecimal totalNetRevenue = revenue.getTotalNetRevenue();
 
+        BigDecimal pendingGross = paymentRepository
+                .findByPsychologistIdAndStatus(psychologistId, PaymentStatus.COMPLETED)
+                .stream()
+                .filter(p -> Boolean.TRUE.equals(p.getAwaitingSession()))
+                .map(Payment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        BigDecimal pendingNet = applyCommission(pendingGross, revenue.getCommissionRatePercent());
+
         BigDecimal totalWithdrawn;
         List<WithdrawalResponse> history;
         try {
@@ -281,10 +290,14 @@ public class PaymentServiceImpl implements PaymentService {
                     psychologistId, ex.getMessage(), ex);
             throw ex;
         }
-        BigDecimal availableBalance = totalNetRevenue.subtract(totalWithdrawn);
+        BigDecimal availableBalance = totalNetRevenue.subtract(pendingNet).subtract(totalWithdrawn);
+        if (availableBalance.signum() < 0) {
+            availableBalance = BigDecimal.ZERO;
+        }
 
         PsychologistWalletResponse wallet = new PsychologistWalletResponse();
         wallet.setAvailableBalance(availableBalance);
+        wallet.setPendingBalance(pendingNet);
         wallet.setTotalNetRevenue(totalNetRevenue);
         wallet.setTotalWithdrawn(totalWithdrawn);
         wallet.setCommissionRatePercent(revenue.getCommissionRatePercent());
@@ -375,6 +388,69 @@ public class PaymentServiceImpl implements PaymentService {
         }
 
         return totalRefunded;
+    }
+
+    @Override
+    public void releaseForPsychologist(Long appointmentId) {
+
+        if (!SecurityUtils.hasRole("SERVICE")) {
+            throw new ForbiddenOperationException("Réservé aux services internes");
+        }
+
+        List<Payment> awaiting = paymentRepository.findByAppointmentId(appointmentId)
+                .stream()
+                .filter(p -> p.getStatus() == PaymentStatus.COMPLETED
+                        && Boolean.TRUE.equals(p.getAwaitingSession()))
+                .collect(Collectors.toList());
+
+        awaiting.forEach(p -> p.setAwaitingSession(false));
+        paymentRepository.saveAll(awaiting);
+    }
+
+    @Override
+    public PaymentResponse refundByAdmin(Long paymentId, String reason) {
+
+        if (reason == null || reason.trim().length() < 5) {
+            throw new IllegalArgumentException("Indiquez le motif du remboursement");
+        }
+
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() -> new ResourceNotFoundException("Paiement introuvable"));
+
+        if (payment.getStatus() != PaymentStatus.COMPLETED) {
+            throw new IllegalArgumentException("Seul un paiement encaissé peut être remboursé");
+        }
+
+        payment.setRefundReason(reason.trim());
+        payment.setRefundedByAdmin(true);
+
+        walletOutbox.refundAndScheduleCredits(List.of(payment)).forEach(walletOutbox::tryProcess);
+
+        String amount = payment.getAmount().stripTrailingZeros().toPlainString();
+
+        if (payment.getPatientId() != null) {
+            notificationClient.send(
+                    payment.getPatientId(),
+                    "Remboursement",
+                    "L'administrateur vous a remboursé " + amount
+                            + " FCFA sur votre solde PsyConnect. Motif : " + reason.trim(),
+                    "PAYMENT",
+                    "PATIENT"
+            );
+        }
+
+        if (payment.getPsychologistId() != null) {
+            notificationClient.send(
+                    payment.getPsychologistId(),
+                    "Paiement remboursé au patient",
+                    "L'administrateur a remboursé au patient le paiement de " + amount
+                            + " FCFA. Ce montant n'entre plus dans vos revenus. Motif : " + reason.trim(),
+                    "PAYMENT",
+                    "PSYCHOLOGIST"
+            );
+        }
+
+        return mapToResponse(payment);
     }
 
     // Net = brut - commission, même calcul que dans AdminController
@@ -489,6 +565,12 @@ public class PaymentServiceImpl implements PaymentService {
         response.setStatus(payment.getStatus());
         response.setTransactionReference(payment.getTransactionReference());
         response.setCreatedAt(payment.getCreatedAt());
+        response.setPatientId(payment.getPatientId());
+        response.setPsychologistId(payment.getPsychologistId());
+        response.setAppointmentStartTime(payment.getAppointmentStartTime());
+        response.setRefundedAt(payment.getRefundedAt());
+        response.setRefundReason(payment.getRefundReason());
+        response.setRefundedByAdmin(Boolean.TRUE.equals(payment.getRefundedByAdmin()));
 
         return response;
     }

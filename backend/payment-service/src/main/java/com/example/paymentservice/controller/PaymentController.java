@@ -92,6 +92,12 @@ public class PaymentController {
 
     // appelé par appointment-service après une annulation à +48h du RDV ;
     // patientId est fourni par l'appelant qui le connaît déjà
+    @PostMapping("/appointment/{appointmentId}/release")
+    public ResponseEntity<Void> releaseForPsychologist(@PathVariable Long appointmentId) {
+        paymentService.releaseForPsychologist(appointmentId);
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/appointment/{appointmentId}/refund")
     public ResponseEntity<BigDecimal> refundCompletedPayments(
             @PathVariable Long appointmentId,

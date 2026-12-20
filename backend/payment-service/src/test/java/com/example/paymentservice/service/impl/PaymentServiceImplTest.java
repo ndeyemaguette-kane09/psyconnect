@@ -26,6 +26,8 @@ import com.example.paymentservice.dto.PaymentResponse;
 import com.example.paymentservice.entity.Payment;
 import com.example.paymentservice.entity.PaymentMethod;
 import com.example.paymentservice.entity.PaymentStatus;
+import com.example.paymentservice.entity.PlatformSettings;
+import com.example.paymentservice.dto.PsychologistWalletResponse;
 import com.example.paymentservice.exception.ForbiddenOperationException;
 import com.example.paymentservice.exception.InsufficientBalanceException;
 import com.example.paymentservice.exception.ServiceUnavailableException;
@@ -500,6 +502,107 @@ class PaymentServiceImplTest {
         assertThrows(ForbiddenOperationException.class, () -> paymentService.refundCompletedPayments(5L, 10L));
 
         verify(walletOutbox, never()).refundAndScheduleCredits(any());
+    }
+
+    @Test
+    void refundByAdmin_completedPayment_refundsAndKeepsReason() {
+
+        Payment payment = new Payment();
+        payment.setId(3L);
+        payment.setAppointmentId(5L);
+        payment.setPatientId(10L);
+        payment.setPsychologistId(20L);
+        payment.setAmount(new BigDecimal("15000"));
+        payment.setStatus(PaymentStatus.COMPLETED);
+
+        when(paymentRepository.findById(3L)).thenReturn(Optional.of(payment));
+        when(walletOutbox.refundAndScheduleCredits(any())).thenReturn(List.of());
+
+        PaymentResponse response = paymentService.refundByAdmin(3L, "Psychologue absent de la séance");
+
+        verify(walletOutbox).refundAndScheduleCredits(List.of(payment));
+        assertEquals("Psychologue absent de la séance", response.getRefundReason());
+        assertEquals(Boolean.TRUE, response.getRefundedByAdmin());
+        verify(notificationClient).send(eq(10L), any(), any(), eq("PAYMENT"), eq("PATIENT"));
+        verify(notificationClient).send(eq(20L), any(), any(), eq("PAYMENT"), eq("PSYCHOLOGIST"));
+    }
+
+    @Test
+    void refundByAdmin_alreadyRefunded_throwsWithoutCrediting() {
+
+        Payment payment = new Payment();
+        payment.setId(3L);
+        payment.setAmount(new BigDecimal("15000"));
+        payment.setStatus(PaymentStatus.REFUNDED);
+
+        when(paymentRepository.findById(3L)).thenReturn(Optional.of(payment));
+
+        assertThrows(IllegalArgumentException.class,
+                () -> paymentService.refundByAdmin(3L, "Psychologue absent de la séance"));
+
+        verify(walletOutbox, never()).refundAndScheduleCredits(any());
+    }
+
+    @Test
+    void refundByAdmin_withoutReason_throws() {
+
+        assertThrows(IllegalArgumentException.class, () -> paymentService.refundByAdmin(3L, " "));
+
+        verify(walletOutbox, never()).refundAndScheduleCredits(any());
+    }
+
+    @Test
+    void psychologistWallet_upcomingSessionStaysPending() {
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("admin", null, "ROLE_ADMIN")
+        );
+
+        Payment held = new Payment();
+        held.setAmount(new BigDecimal("10000"));
+        held.setStatus(PaymentStatus.COMPLETED);
+        held.setAwaitingSession(false);
+
+        Payment upcoming = new Payment();
+        upcoming.setAmount(new BigDecimal("20000"));
+        upcoming.setStatus(PaymentStatus.COMPLETED);
+        upcoming.setAwaitingSession(true);
+
+        PlatformSettings settings = new PlatformSettings();
+        settings.setId(1L);
+        settings.setCommissionRatePercent(new BigDecimal("20"));
+
+        when(paymentRepository.findByPsychologistIdAndStatus(20L, PaymentStatus.COMPLETED))
+                .thenReturn(List.of(held, upcoming));
+        when(platformSettingsRepository.findById(1L)).thenReturn(Optional.of(settings));
+        when(psychologistWithdrawalRepository.sumWithdrawn(20L)).thenReturn(BigDecimal.ZERO);
+        when(psychologistWithdrawalRepository.findByPsychologistIdOrderByCreatedAtDesc(20L))
+                .thenReturn(List.of());
+
+        PsychologistWalletResponse wallet = paymentService.getPsychologistWallet(20L);
+
+        assertEquals(0, new BigDecimal("8000").compareTo(wallet.getAvailableBalance()));
+        assertEquals(0, new BigDecimal("16000").compareTo(wallet.getPendingBalance()));
+    }
+
+    @Test
+    void releaseForPsychologist_makesPaymentAvailable() {
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("appointment-service", null, "ROLE_SERVICE")
+        );
+
+        Payment payment = new Payment();
+        payment.setAppointmentId(5L);
+        payment.setStatus(PaymentStatus.COMPLETED);
+        payment.setAwaitingSession(true);
+
+        when(paymentRepository.findByAppointmentId(5L)).thenReturn(List.of(payment));
+
+        paymentService.releaseForPsychologist(5L);
+
+        assertEquals(Boolean.FALSE, payment.getAwaitingSession());
+        verify(paymentRepository).saveAll(List.of(payment));
     }
 
     private AppointmentSummary buildCancelledAppointment(Long id, Long patientId, LocalDateTime startTime) {

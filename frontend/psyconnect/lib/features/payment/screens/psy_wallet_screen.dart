@@ -245,6 +245,13 @@ class _PsyWalletScreenState extends State<PsyWalletScreen> {
                 label: 'Déjà retiré',
                 value: wallet.totalWithdrawn,
               ),
+              if (wallet.pendingBalance > 0) ...[
+                const SizedBox(height: 8),
+                _SummaryRow(
+                  label: 'En attente, séances pas encore tenues',
+                  value: wallet.pendingBalance,
+                ),
+              ],
             ],
           ],
         ),

@@ -20,4 +20,10 @@ public class PaymentResponse {
     private PaymentStatus status;
     private String transactionReference;
     private LocalDateTime createdAt;
+    private Long patientId;
+    private Long psychologistId;
+    private LocalDateTime appointmentStartTime;
+    private LocalDateTime refundedAt;
+    private String refundReason;
+    private Boolean refundedByAdmin;
 }

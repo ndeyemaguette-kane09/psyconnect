@@ -51,6 +51,17 @@ public class Payment {
 
     private LocalDateTime createdAt;
 
+    private LocalDateTime refundedAt;
+
+    @Column(length = 500)
+    private String refundReason;
+
+    @Column(columnDefinition = "boolean default false")
+    private Boolean refundedByAdmin = Boolean.FALSE;
+
+    @Column(columnDefinition = "boolean default false")
+    private Boolean awaitingSession = Boolean.FALSE;
+
     @PrePersist
     protected void onCreate() {
         this.createdAt = LocalDateTime.now();

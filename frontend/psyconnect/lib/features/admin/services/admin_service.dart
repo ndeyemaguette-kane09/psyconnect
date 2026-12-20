@@ -113,6 +113,19 @@ class AdminService {
         .toList();
   }
 
+  Future<Payment> refundPayment(int paymentId, String reason) async {
+    final json = await _api.post(
+      ApiConstants.adminRefundPayment(paymentId),
+      body: {'reason': reason},
+    );
+    return Payment.fromJson(json as Map<String, dynamic>);
+  }
+
+  Future<SessionAttendance> getAttendance(int appointmentId) async {
+    final json = await _api.get(ApiConstants.sessionAttendance(appointmentId));
+    return SessionAttendance.fromJson(json as Map<String, dynamic>);
+  }
+
   Future<List<EmergencyCallRecord>> listEmergencyCalls() async {
     final json = await _api.get(ApiConstants.adminEmergencySessions);
     return (json as List)

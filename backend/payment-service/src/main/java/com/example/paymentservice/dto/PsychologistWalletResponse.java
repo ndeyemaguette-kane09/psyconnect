@@ -8,6 +8,7 @@ import java.util.List;
 public class PsychologistWalletResponse {
 
     private BigDecimal availableBalance;
+    private BigDecimal pendingBalance;
     private BigDecimal totalNetRevenue;
     private BigDecimal totalWithdrawn;
     private BigDecimal commissionRatePercent;
@@ -15,6 +16,9 @@ public class PsychologistWalletResponse {
 
     public BigDecimal getAvailableBalance() { return availableBalance; }
     public void setAvailableBalance(BigDecimal availableBalance) { this.availableBalance = availableBalance; }
+
+    public BigDecimal getPendingBalance() { return pendingBalance; }
+    public void setPendingBalance(BigDecimal pendingBalance) { this.pendingBalance = pendingBalance; }
 
     public BigDecimal getTotalNetRevenue() { return totalNetRevenue; }
     public void setTotalNetRevenue(BigDecimal totalNetRevenue) { this.totalNetRevenue = totalNetRevenue; }

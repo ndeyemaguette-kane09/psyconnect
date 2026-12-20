@@ -238,6 +238,12 @@ class Payment {
   final PaymentStatus status;
   final String? transactionReference;
   final DateTime createdAt;
+  final int? patientId;
+  final int? psychologistId;
+  final DateTime? appointmentStartTime;
+  final DateTime? refundedAt;
+  final String? refundReason;
+  final bool refundedByAdmin;
 
   Payment({
     required this.id,
@@ -247,17 +253,50 @@ class Payment {
     required this.status,
     this.transactionReference,
     required this.createdAt,
+    this.patientId,
+    this.psychologistId,
+    this.appointmentStartTime,
+    this.refundedAt,
+    this.refundReason,
+    this.refundedByAdmin = false,
   });
 
-  factory Payment.fromJson(Map<String, dynamic> json) => Payment(
-        id: (json['id'] as num).toInt(),
-        appointmentId: (json['appointmentId'] as num).toInt(),
-        amount: (json['amount'] as num).toDouble(),
-        method: PaymentMethodX.fromApiValue(json['method'] as String),
-        status: PaymentStatusX.fromApiValue(json['status'] as String),
-        transactionReference: json['transactionReference'] as String?,
-        createdAt: DateTime.parse(json['createdAt'] as String),
-      );
+  factory Payment.fromJson(Map<String, dynamic> json) {
+    DateTime? date(String key) =>
+        json[key] != null ? DateTime.parse(json[key] as String) : null;
+    return Payment(
+      id: (json['id'] as num).toInt(),
+      appointmentId: (json['appointmentId'] as num).toInt(),
+      amount: (json['amount'] as num).toDouble(),
+      method: PaymentMethodX.fromApiValue(json['method'] as String),
+      status: PaymentStatusX.fromApiValue(json['status'] as String),
+      transactionReference: json['transactionReference'] as String?,
+      createdAt: DateTime.parse(json['createdAt'] as String),
+      patientId: (json['patientId'] as num?)?.toInt(),
+      psychologistId: (json['psychologistId'] as num?)?.toInt(),
+      appointmentStartTime: date('appointmentStartTime'),
+      refundedAt: date('refundedAt'),
+      refundReason: json['refundReason'] as String?,
+      refundedByAdmin: json['refundedByAdmin'] as bool? ?? false,
+    );
+  }
+}
+
+// GET /sessions/appointment/{id}/attendance (session-service)
+class SessionAttendance {
+  final DateTime? patientJoinedAt;
+  final DateTime? psychologistJoinedAt;
+
+  SessionAttendance({this.patientJoinedAt, this.psychologistJoinedAt});
+
+  factory SessionAttendance.fromJson(Map<String, dynamic> json) {
+    DateTime? date(String key) =>
+        json[key] != null ? DateTime.parse(json[key] as String) : null;
+    return SessionAttendance(
+      patientJoinedAt: date('patientJoinedAt'),
+      psychologistJoinedAt: date('psychologistJoinedAt'),
+    );
+  }
 }
 
 class EmergencyCallRecord {

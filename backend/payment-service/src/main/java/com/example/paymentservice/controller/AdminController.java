@@ -6,7 +6,10 @@ import java.util.List;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -14,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.example.paymentservice.dto.PaymentAdminStatsResponse;
 import com.example.paymentservice.dto.PaymentResponse;
 import com.example.paymentservice.dto.PlatformSettingsResponse;
+import com.example.paymentservice.dto.RefundRequest;
 import com.example.paymentservice.entity.PaymentStatus;
 import com.example.paymentservice.entity.PlatformSettings;
 import com.example.paymentservice.repository.PaymentRepository;
@@ -85,6 +89,14 @@ public class AdminController {
     @GetMapping("/payments")
     public ResponseEntity<List<PaymentResponse>> listPayments() {
         return ResponseEntity.ok(paymentService.getAllPaymentsForAdmin());
+    }
+
+    @PostMapping("/payments/{paymentId}/refund")
+    public ResponseEntity<PaymentResponse> refundPayment(
+            @PathVariable Long paymentId,
+            @RequestBody RefundRequest request
+    ) {
+        return ResponseEntity.ok(paymentService.refundByAdmin(paymentId, request.getReason()));
     }
 
     // /stats/payments, le front fusionne avec /admin/stats/appointments

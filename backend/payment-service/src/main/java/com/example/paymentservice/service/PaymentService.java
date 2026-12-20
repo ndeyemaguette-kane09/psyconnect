@@ -32,6 +32,10 @@ public interface PaymentService {
     // le patient du rendez-vous, pas besoin d'aller le rechercher)
     BigDecimal refundCompletedPayments(Long appointmentId, Long patientId);
 
+    PaymentResponse refundByAdmin(Long paymentId, String reason);
+
+    void releaseForPsychologist(Long appointmentId);
+
     // paiements reçus par un psy, du plus récent au plus ancien
     List<PaymentTransactionDto> getTransactionsByPsychologistId(Long psychologistId);
 }

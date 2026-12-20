@@ -181,6 +181,12 @@ class ApiConstants {
   static const String adminPayments = '/admin/payments';
   static const String adminEmergencySessions = '/admin/emergency-sessions';
 
+  static String adminRefundPayment(int paymentId) =>
+      '/admin/payments/$paymentId/refund';
+
+  static String sessionAttendance(int appointmentId) =>
+      '/sessions/appointment/$appointmentId/attendance';
+
   // ici le filtre status est gere par le backend, pas pour les paiements (filtre cote app)
   static String adminAppointmentsByStatus(String? status) =>
       status == null ? adminAppointments : '/admin/appointments?status=$status';

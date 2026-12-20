@@ -205,6 +205,7 @@ class PsychologistWithdrawal {
 // portefeuille du psy : GET /payments/psychologist/{id}/wallet
 class PsychologistWallet {
   final double availableBalance;
+  final double pendingBalance;
   final double totalNetRevenue;
   final double totalWithdrawn;
   final double commissionRatePercent;
@@ -212,6 +213,7 @@ class PsychologistWallet {
 
   PsychologistWallet({
     required this.availableBalance,
+    this.pendingBalance = 0,
     required this.totalNetRevenue,
     required this.totalWithdrawn,
     required this.commissionRatePercent,
@@ -221,6 +223,7 @@ class PsychologistWallet {
   factory PsychologistWallet.fromJson(Map<String, dynamic> json) =>
       PsychologistWallet(
         availableBalance: (json['availableBalance'] as num?)?.toDouble() ?? 0,
+        pendingBalance: (json['pendingBalance'] as num?)?.toDouble() ?? 0,
         totalNetRevenue: (json['totalNetRevenue'] as num?)?.toDouble() ?? 0,
         totalWithdrawn: (json['totalWithdrawn'] as num?)?.toDouble() ?? 0,
         commissionRatePercent:

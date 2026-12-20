@@ -4,6 +4,7 @@ import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_ui.dart';
 import '../models/admin_models.dart';
 import '../services/admin_service.dart';
+import 'admin_payment_detail_screen.dart';
 import '../widgets/page_controls.dart';
 
 // liste des paiements ouverte depuis Stats, filtrée côté client
@@ -56,6 +57,15 @@ class _AdminPaymentsListScreenState extends State<AdminPaymentsListScreen> {
         _loading = false;
       });
     }
+  }
+
+  Future<void> _openDetail(Payment payment) async {
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
+        builder: (_) => AdminPaymentDetailScreen(payment: payment),
+      ),
+    );
+    if (mounted) _load();
   }
 
   List<Payment> get _filtered {
@@ -194,6 +204,7 @@ class _AdminPaymentsListScreenState extends State<AdminPaymentsListScreen> {
           for (final p in pageItems) ...[
             _PaymentRow(
               payment: p,
+              onTap: () => _openDetail(p),
               statusColor: _statusColor(p.status),
               dateLabel: _formatDateTime(p.createdAt),
               amountLabel: _formatXof(p.amount),
@@ -214,12 +225,14 @@ class _AdminPaymentsListScreenState extends State<AdminPaymentsListScreen> {
 class _PaymentRow extends StatelessWidget {
   const _PaymentRow({
     required this.payment,
+    required this.onTap,
     required this.statusColor,
     required this.dateLabel,
     required this.amountLabel,
   });
 
   final Payment payment;
+  final VoidCallback onTap;
   final Color statusColor;
   final String dateLabel;
   final String amountLabel;
@@ -227,6 +240,7 @@ class _PaymentRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return AppCard(
+      onTap: onTap,
       padding: const EdgeInsets.all(16),
       child: Row(
         children: [
