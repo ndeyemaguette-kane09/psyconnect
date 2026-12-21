@@ -36,9 +36,12 @@ public class AdminController {
 
     @GetMapping("/psychologists")
     public ResponseEntity<List<PsychologistProfileResponse>> listPsychologists() {
-        return ResponseEntity.ok(
-                psychologistProfileService.getAllPsychologists(null)
-        );
+        List<PsychologistProfileResponse> psychologists =
+                psychologistProfileService.getAllPsychologists(null);
+        psychologists.forEach(response -> psychologistProfileRepository.findById(response.getId())
+                .map(profile -> profile.getUserProfile())
+                .ifPresent(user -> response.setPhoneNumber(user.getPhoneNumber())));
+        return ResponseEntity.ok(psychologists);
     }
 
     @PatchMapping("/psychologists/{id}/verify")

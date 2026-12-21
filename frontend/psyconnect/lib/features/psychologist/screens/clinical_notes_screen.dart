@@ -27,6 +27,7 @@ class _ClinicalNotesScreenState extends State<ClinicalNotesScreen> {
 
   bool _loading = true;
   String? _error;
+  bool _forbidden = false;
   List<ClinicalNote> _notes = [];
 
   @override
@@ -50,6 +51,7 @@ class _ClinicalNotesScreenState extends State<ClinicalNotesScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
+        _forbidden = e is ApiException && e.statusCode == 403;
         _error = e is ApiException
             ? e.message
             : 'Impossible de charger vos notes.';
@@ -166,7 +168,12 @@ class _ClinicalNotesScreenState extends State<ClinicalNotesScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_error != null)
-              AppErrorState(message: _error!, onRetry: _load)
+              AppErrorState(
+                message: _error!,
+                title: _forbidden ? 'Accès réservé' : 'Connexion impossible',
+                icon: _forbidden ? Icons.lock_outline : Icons.wifi_off_rounded,
+                onRetry: _forbidden ? null : _load,
+              )
             else if (_notes.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(horizontal: 4),

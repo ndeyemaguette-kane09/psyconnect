@@ -201,7 +201,7 @@ extension PaymentStatusX on PaymentStatus {
 
 // reflete l'enum PaymentMethod de payment-service, tous simules, pas
 // de vraie integration Orange Money/Wave/carte
-enum PaymentMethod { orangeMoney, wave, card }
+enum PaymentMethod { orangeMoney, wave, card, wallet }
 
 extension PaymentMethodX on PaymentMethod {
   String get label {
@@ -212,6 +212,8 @@ extension PaymentMethodX on PaymentMethod {
         return 'Wave';
       case PaymentMethod.card:
         return 'Carte bancaire';
+      case PaymentMethod.wallet:
+        return 'Solde PsyConnect';
     }
   }
 
@@ -224,7 +226,7 @@ extension PaymentMethodX on PaymentMethod {
       case 'SIMULATED_CARD':
         return PaymentMethod.card;
       default:
-        return PaymentMethod.card;
+        return PaymentMethod.wallet;
     }
   }
 }

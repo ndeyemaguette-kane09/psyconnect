@@ -29,6 +29,8 @@ public class PsychologistProfileResponse {
 
     private String city;
 
+    private String phoneNumber;
+
     // adresse precise du cabinet, affichee au patient pour s'y rendre
     private String address;
 

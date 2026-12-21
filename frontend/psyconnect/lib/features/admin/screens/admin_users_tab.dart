@@ -5,6 +5,7 @@ import '../../../core/widgets/app_ui.dart';
 import '../models/admin_models.dart';
 import '../services/admin_service.dart';
 import '../widgets/page_controls.dart';
+import 'admin_validation_tab.dart';
 
 // Onglet "Utilisateurs" : liste tous les comptes (email, pseudo, rôle)
 // avec activation/désactivation. Les fiches détaillées des psychologues
@@ -85,6 +86,28 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
         _error = 'Impossible de charger les comptes.';
         _loading = false;
       });
+    }
+  }
+
+  Future<void> _openPsychologist(UserAccount user) async {
+    try {
+      final psychologists = await _adminService.listPsychologists();
+      if (!mounted) return;
+      final match = psychologists.where((p) => p.authUserId == user.id);
+      if (match.isEmpty) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Ce psychologue n\'a pas encore de fiche.')),
+        );
+        return;
+      }
+      await Navigator.of(context).push(MaterialPageRoute<void>(
+        builder: (_) => psychologistDetailPage(match.first, _adminService),
+      ));
+    } catch (_) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Impossible d\'ouvrir la fiche.')),
+      );
     }
   }
 
@@ -304,6 +327,9 @@ class _AdminUsersTabState extends State<AdminUsersTab> {
                         onToggle: () => _toggleEnabled(user),
                         onDelete: () => _confirmDelete(user),
                         onResetPassword: () => _confirmResetPassword(user),
+                        onOpen: user.role == 'PSYCHOLOGIST'
+                            ? () => _openPsychologist(user)
+                            : null,
                       ),
                   ],
                 ),
@@ -328,9 +354,11 @@ class _UserRow extends StatelessWidget {
     required this.onToggle,
     required this.onDelete,
     required this.onResetPassword,
+    this.onOpen,
   });
 
   final UserAccount user;
+  final VoidCallback? onOpen;
   final bool busy;
   final VoidCallback onToggle;
   final VoidCallback onDelete;
@@ -352,7 +380,9 @@ class _UserRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = user.fullName.isEmpty ? user.pseudo : user.fullName;
-    return Padding(
+    return InkWell(
+      onTap: onOpen,
+      child: Padding(
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
@@ -432,6 +462,7 @@ class _UserRow extends StatelessWidget {
               ],
             ),
         ],
+      ),
       ),
     );
   }

@@ -10,6 +10,8 @@ class PsychologistProfile {
   final int? consultationPrice;
   final String? languages;
   final String? city;
+  final String? phoneNumber;
+  final int? authUserId;
   // adresse precise du cabinet, affichee au patient pour s'y rendre en presentiel
   final String? address;
   final double? rating;
@@ -40,6 +42,8 @@ class PsychologistProfile {
     this.consultationPrice,
     this.languages,
     this.city,
+    this.phoneNumber,
+    this.authUserId,
     this.address,
     this.rating,
     this.totalReviews,
@@ -67,6 +71,8 @@ class PsychologistProfile {
         consultationPrice: (json['consultationPrice'] as num?)?.toInt(),
         languages: json['languages'] as String?,
         city: json['city'] as String?,
+        phoneNumber: json['phoneNumber'] as String?,
+        authUserId: (json['authUserId'] as num?)?.toInt(),
         address: json['address'] as String?,
         rating: (json['rating'] as num?)?.toDouble(),
         totalReviews: (json['totalReviews'] as num?)?.toInt(),

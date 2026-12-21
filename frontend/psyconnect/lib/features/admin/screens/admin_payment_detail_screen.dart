@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../../core/network/api_exception.dart';
 import '../../../core/theme/app_colors.dart';
 import '../../../core/widgets/app_ui.dart';
+import '../../patient/models/psychologist_models.dart';
 import '../models/admin_models.dart';
 import '../services/admin_service.dart';
 
@@ -22,6 +23,8 @@ class _AdminPaymentDetailScreenState extends State<AdminPaymentDetailScreen> {
 
   late Payment _payment;
   SessionAttendance? _attendance;
+  String? _patientName;
+  PsychologistProfile? _psychologist;
   bool _attendanceLoading = true;
   bool _attendanceError = false;
   bool _busy = false;
@@ -32,6 +35,25 @@ class _AdminPaymentDetailScreenState extends State<AdminPaymentDetailScreen> {
     super.initState();
     _payment = widget.payment;
     _loadAttendance();
+    _loadPeople();
+  }
+
+  Future<void> _loadPeople() async {
+    try {
+      final results = await Future.wait([
+        _adminService.patientNames(),
+        _adminService.listPsychologists(),
+      ]);
+      if (!mounted) return;
+      final names = results[0] as Map<int, String>;
+      final psychologists = results[1] as List<PsychologistProfile>;
+      setState(() {
+        _patientName = names[_payment.patientId];
+        for (final p in psychologists) {
+          if (p.id == _payment.psychologistId) _psychologist = p;
+        }
+      });
+    } catch (_) {}
   }
 
   @override
@@ -157,6 +179,11 @@ class _AdminPaymentDetailScreenState extends State<AdminPaymentDetailScreen> {
             ),
           ),
           const SizedBox(height: 16),
+          _InfoRow('Patient', _patientName ?? 'n° ${_payment.patientId ?? '-'}'),
+          _InfoRow('Psychologue',
+              _psychologist?.fullName ?? 'n° ${_payment.psychologistId ?? '-'}'),
+          if (_psychologist?.phoneNumber != null)
+            _InfoRow('Tél. psychologue', _psychologist!.phoneNumber!),
           _InfoRow('Rendez-vous', 'n° ${_payment.appointmentId}'),
           if (_payment.appointmentStartTime != null)
             _InfoRow('Séance', _formatDateTime(_payment.appointmentStartTime!)),
@@ -274,12 +301,16 @@ class _InfoRow extends StatelessWidget {
                 style: const TextStyle(fontSize: 16, color: AppColors.muted),
               ),
             ),
-            Text(
-              value,
-              style: const TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.w700,
-                color: AppColors.text,
+            const SizedBox(width: 12),
+            Flexible(
+              child: Text(
+                value,
+                textAlign: TextAlign.right,
+                style: const TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w700,
+                  color: AppColors.text,
+                ),
               ),
             ),
           ],

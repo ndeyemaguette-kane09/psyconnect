@@ -413,6 +413,16 @@ class _StatusText extends StatelessWidget {
 
 // Fiche détail d'un psychologue : bio, langues, licence, tarif,
 // date d'inscription et justificatif si disponible.
+Widget psychologistDetailPage(
+  PsychologistProfile psychologist,
+  AdminService adminService,
+) =>
+    _PsychologistDetailPage(
+      psychologist: psychologist,
+      adminService: adminService,
+      actions: const [],
+    );
+
 class _PsychologistDetailPage extends StatefulWidget {
   const _PsychologistDetailPage({
     required this.psychologist,
@@ -510,6 +520,7 @@ class _PsychologistDetailPageState extends State<_PsychologistDetailPage> {
             ),
           ),
           const SizedBox(height: 22),
+          _DetailRow(label: 'Téléphone', value: psy.phoneNumber),
           _DetailRow(label: 'Ville', value: psy.city),
           _DetailRow(
             label: 'Expérience',

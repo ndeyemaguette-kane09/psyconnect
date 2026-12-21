@@ -284,16 +284,18 @@ class AppErrorState extends StatelessWidget {
     required this.message,
     this.onRetry,
     this.title = 'Connexion impossible',
+    this.icon = Icons.wifi_off_rounded,
   });
 
   final String message;
   final String title;
+  final IconData icon;
   final VoidCallback? onRetry;
 
   @override
   Widget build(BuildContext context) {
     return AppEmptyState(
-      icon: Icons.wifi_off_rounded,
+      icon: icon,
       title: title,
       message: message,
       accent: AppColors.danger,

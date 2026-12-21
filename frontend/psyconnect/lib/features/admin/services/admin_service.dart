@@ -121,6 +121,15 @@ class AdminService {
     return Payment.fromJson(json as Map<String, dynamic>);
   }
 
+  Future<Map<int, String>> patientNames() async {
+    final json = await _api.get(ApiConstants.adminPatients);
+    return {
+      for (final e in (json as List).cast<Map<String, dynamic>>())
+        (e['id'] as num).toInt():
+            '${e['firstName'] ?? ''} ${e['lastName'] ?? ''}'.trim(),
+    };
+  }
+
   Future<SessionAttendance> getAttendance(int appointmentId) async {
     final json = await _api.get(ApiConstants.sessionAttendance(appointmentId));
     return SessionAttendance.fromJson(json as Map<String, dynamic>);
