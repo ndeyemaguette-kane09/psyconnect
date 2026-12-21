@@ -178,4 +178,10 @@ public class PsychologistProfileController {
     private Long currentAuthUserId(HttpServletRequest request) {
         return (Long) request.getAttribute("authUserId");
     }
+
+    @PostMapping("/by-auth-user/{authUserId}/withdraw")
+    public ResponseEntity<Void> withdrawByAuthUserId(@PathVariable Long authUserId) {
+        psychologistProfileService.withdrawByAuthUserId(authUserId);
+        return ResponseEntity.noContent().build();
+    }
 }

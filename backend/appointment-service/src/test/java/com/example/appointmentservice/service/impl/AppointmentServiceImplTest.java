@@ -254,4 +254,32 @@ class AppointmentServiceImplTest {
         assertEquals(AppointmentStatus.REJECTED, appointment.getStatus());
         verify(paymentClient).refundAsService(10L, PATIENT_ID);
     }
+
+    @Test
+    @DisplayName("Psychologue retiré -> séances à venir annulées, séances payées remboursées")
+    void withdrawPsychologist_cancelsUpcomingAndRefundsPaid() {
+        SecurityContextHolder.getContext().setAuthentication(
+                new UsernamePasswordAuthenticationToken(
+                        "user-service", null, List.of(new SimpleGrantedAuthority("ROLE_SERVICE"))));
+
+        Appointment paid = appointmentWithStatus(AppointmentStatus.CONFIRMED);
+        Appointment pending = appointmentWithStatus(AppointmentStatus.PENDING);
+        pending.setId(11L);
+
+        when(appointmentRepository.findByPsychologistIdAndStatusIn(eq(PSYCHOLOGIST_ID), anyCollection()))
+                .thenReturn(List.of(paid, pending));
+        when(paymentClient.hasCompletedPayment(10L)).thenReturn(true);
+        when(paymentClient.hasCompletedPayment(11L)).thenReturn(false);
+
+        int cancelled = service.withdrawPsychologist(PSYCHOLOGIST_ID);
+
+        assertEquals(2, cancelled);
+        assertEquals(AppointmentStatus.CANCELLED, paid.getStatus());
+        assertEquals(AppointmentStatus.CANCELLED, pending.getStatus());
+        assertTrue(paid.getPsychologistWithdrawn());
+        verify(paymentClient).refundAsService(10L, PATIENT_ID);
+        verify(paymentClient, never()).refundAsService(eq(11L), anyLong());
+        verify(notificationClient, times(2)).sendAboutAppointment(
+                eq(PATIENT_ID), any(), any(), eq("APPOINTMENT"), eq("PATIENT"), anyLong());
+    }
 }

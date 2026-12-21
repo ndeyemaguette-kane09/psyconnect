@@ -10,6 +10,7 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.crypto.password.PasswordEncoder;
 
+import com.example.authservice.client.UserServiceClient;
 import com.example.authservice.dto.AdminStatsResponse;
 import com.example.authservice.dto.UserAdminResponse;
 import com.example.authservice.entity.Role;
@@ -36,11 +37,14 @@ class AdminServiceImplTest {
     @Mock
     private AccessRevocationService accessRevocationService;
 
+    @Mock
+    private UserServiceClient userServiceClient;
+
     private AdminServiceImpl adminService;
 
     @BeforeEach
     void setUp() {
-        adminService = new AdminServiceImpl(userRepository, passwordEncoder, accessRevocationService);
+        adminService = new AdminServiceImpl(userRepository, passwordEncoder, accessRevocationService, userServiceClient);
     }
 
     private User buildUser(Long id, String email, Role role, boolean enabled) {
@@ -223,5 +227,31 @@ class AdminServiceImplTest {
         assertEquals(1L, stats.getTotalAdmins());
         assertEquals(9L, stats.getEnabledUsers());
         assertEquals(1L, stats.getDisabledUsers());
+    }
+
+    @Test
+    void setUserEnabled_disablingPsychologist_withdrawsAppointments() {
+
+        User target = buildUser(3L, "psy@psyconnect.sn", Role.PSYCHOLOGIST, true);
+
+        when(userRepository.findById(3L)).thenReturn(Optional.of(target));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        adminService.setUserEnabled(3L, false, "admin@psyconnect.sn");
+
+        verify(userServiceClient).withdrawPsychologist(3L);
+    }
+
+    @Test
+    void setUserEnabled_disablingPatient_doesNotTouchAppointments() {
+
+        User target = buildUser(2L, "patient@psyconnect.sn", Role.PATIENT, true);
+
+        when(userRepository.findById(2L)).thenReturn(Optional.of(target));
+        when(userRepository.save(any(User.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        adminService.setUserEnabled(2L, false, "admin@psyconnect.sn");
+
+        verify(userServiceClient, never()).withdrawPsychologist(any());
     }
 }

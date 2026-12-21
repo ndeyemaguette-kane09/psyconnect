@@ -47,6 +47,8 @@ public interface AppointmentRepository
 
 List<Appointment> findByPsychologistId(Long psychologistId);
 
+List<Appointment> findByPsychologistIdAndStatusIn(Long psychologistId, java.util.Collection<AppointmentStatus> statuses);
+
 List<Appointment> findByPatientId(Long patientId);
 
 List<Appointment> findByStatus(AppointmentStatus status);

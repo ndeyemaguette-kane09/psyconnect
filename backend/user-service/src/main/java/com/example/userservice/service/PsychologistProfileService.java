@@ -37,6 +37,8 @@ public interface PsychologistProfileService {
     // Admin uniquement : refuse une demande (distinct de "en attente")
     PsychologistProfileResponse setProfileRejected(Long id, boolean rejected);
 
+    void withdrawByAuthUserId(Long authUserId);
+
     // Liste des psychologues disponibles pour urgence (vérifiés et availableForEmergency=true)
     List<PsychologistProfileResponse> getEmergencyPsychologists();
 

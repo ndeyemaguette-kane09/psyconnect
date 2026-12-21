@@ -40,6 +40,10 @@ public class SecurityConfig {
 
                         .requestMatchers(HttpMethod.GET, "/users/broadcasts").authenticated()
                         .requestMatchers(
+                                HttpMethod.POST,
+                                "/psychologists/by-auth-user/*/withdraw"
+                        ).hasRole("SERVICE")
+                        .requestMatchers(
                                 "/psychologists/by-auth-user/**"
                         ).authenticated()
 

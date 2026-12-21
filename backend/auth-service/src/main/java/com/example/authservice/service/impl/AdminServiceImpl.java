@@ -1,5 +1,6 @@
 package com.example.authservice.service.impl;
 
+import com.example.authservice.client.UserServiceClient;
 import com.example.authservice.dto.AdminStatsResponse;
 import com.example.authservice.dto.UserAdminResponse;
 import com.example.authservice.entity.Role;
@@ -20,13 +21,16 @@ public class AdminServiceImpl implements AdminService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final AccessRevocationService accessRevocationService;
+    private final UserServiceClient userServiceClient;
 
     public AdminServiceImpl(UserRepository userRepository,
                             PasswordEncoder passwordEncoder,
-                            AccessRevocationService accessRevocationService) {
+                            AccessRevocationService accessRevocationService,
+                            UserServiceClient userServiceClient) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.accessRevocationService = accessRevocationService;
+        this.userServiceClient = userServiceClient;
     }
 
     // Un administrateur ne peut pas agir sur un autre admin ni sur son propre compte
@@ -78,6 +82,9 @@ public class AdminServiceImpl implements AdminService {
 
         if (!enabled) {
             accessRevocationService.revoke(saved.getId());
+            if (saved.getRole() == Role.PSYCHOLOGIST) {
+                userServiceClient.withdrawPsychologist(saved.getId());
+            }
         }
 
         return mapToResponse(saved);
@@ -93,6 +100,9 @@ public class AdminServiceImpl implements AdminService {
 
         userRepository.delete(user);
         accessRevocationService.revoke(user.getId());
+        if (user.getRole() == Role.PSYCHOLOGIST) {
+            userServiceClient.withdrawPsychologist(user.getId());
+        }
     }
 
     @Override

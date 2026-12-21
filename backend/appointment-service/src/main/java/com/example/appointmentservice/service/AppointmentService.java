@@ -48,6 +48,8 @@ List<AppointmentResponse> getAllAppointmentsForAdmin(String status);
 // requireCompleted=true : seulement les RDV COMPLETED
 boolean hasAnyAppointmentBetween(Long psychologistId, Long patientId, boolean requireCompleted, boolean requireAccepted);
 
+int withdrawPsychologist(Long psychologistId);
+
 // suppression definitive d'un RDV annulé/refusé. patient proprietaire only,
 // un PENDING/CONFIRMED/COMPLETED ne peut pas etre supprimé
 void deleteAppointment(Long id);

@@ -1,5 +1,6 @@
 package com.example.userservice.service.impl;
 
+import com.example.userservice.client.AppointmentClient;
 import com.example.userservice.client.NotificationClient;
 import com.example.userservice.dto.CreatePsychologistProfileRequest;
 import com.example.userservice.dto.LicenseDocumentResponse;
@@ -40,12 +41,17 @@ public class PsychologistProfileServiceImpl
 
     private final FileStorageService fileStorageService;
 
+    private final AppointmentClient appointmentClient;
+
     public PsychologistProfileServiceImpl(
             PsychologistProfileRepository psychologistProfileRepository,
             UserProfileRepository userProfileRepository,
             NotificationClient notificationClient,
-            FileStorageService fileStorageService
+            FileStorageService fileStorageService,
+            AppointmentClient appointmentClient
     ) {
+
+        this.appointmentClient = appointmentClient;
 
         this.psychologistProfileRepository =
                 psychologistProfileRepository;
@@ -207,6 +213,8 @@ public class PsychologistProfileServiceImpl
                                 )
                         );
 
+        boolean wasVerified = Boolean.TRUE.equals(psychologistProfile.getProfileVerified());
+
         psychologistProfile.setProfileVerified(verified);
 
         if (verified) {
@@ -226,6 +234,8 @@ public class PsychologistProfileServiceImpl
                     "SYSTEM",
                     "PSYCHOLOGIST"
             );
+        } else if (wasVerified) {
+            appointmentClient.withdrawPsychologist(updatedProfile.getId());
         }
 
         return mapToResponse(updatedProfile);
@@ -264,9 +274,21 @@ public class PsychologistProfileServiceImpl
                     "SYSTEM",
                     "PSYCHOLOGIST"
             );
+            appointmentClient.withdrawPsychologist(updatedProfile.getId());
         }
 
         return mapToResponse(updatedProfile);
+    }
+
+    @Override
+    public void withdrawByAuthUserId(Long authUserId) {
+
+        psychologistProfileRepository.findByAuthUserId(authUserId)
+                .ifPresent(profile -> {
+                    profile.setProfileVerified(false);
+                    psychologistProfileRepository.save(profile);
+                    appointmentClient.withdrawPsychologist(profile.getId());
+                });
     }
 
     @Override

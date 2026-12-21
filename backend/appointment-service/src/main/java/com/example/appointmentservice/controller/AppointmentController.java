@@ -147,4 +147,9 @@ public class AppointmentController {
                 appointmentService.hasAnyAppointmentBetween(psychologistId, patientId, requireCompleted, requireAccepted)
         );
     }
+
+    @PostMapping("/psychologist/{psychologistId}/withdraw")
+    public ResponseEntity<Integer> withdrawPsychologist(@PathVariable Long psychologistId) {
+        return ResponseEntity.ok(appointmentService.withdrawPsychologist(psychologistId));
+    }
 }

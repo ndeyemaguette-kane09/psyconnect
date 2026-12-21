@@ -57,6 +57,9 @@ public class Appointment {
     @Column(columnDefinition = "boolean default false")
     private Boolean psychologistAbsent = Boolean.FALSE;
 
+    @Column(columnDefinition = "boolean default false")
+    private Boolean psychologistWithdrawn = Boolean.FALSE;
+
     @Enumerated(EnumType.STRING)
     private ConsultationType previousConsultationType;
 

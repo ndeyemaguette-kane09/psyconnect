@@ -828,6 +828,10 @@ public class AppointmentServiceImpl
                 Boolean.TRUE.equals(appointment.getPsychologistAbsent())
         );
 
+        response.setPsychologistWithdrawn(
+                Boolean.TRUE.equals(appointment.getPsychologistWithdrawn())
+        );
+
         response.setPreviousConsultationType(
                 appointment.getPreviousConsultationType()
         );
@@ -865,6 +869,54 @@ public class AppointmentServiceImpl
         }
 
         appointmentRepository.delete(appointment);
+    }
+
+    @Override
+    public int withdrawPsychologist(Long psychologistId) {
+
+        if (!SecurityUtils.hasRole("SERVICE")) {
+            throw new ForbiddenOperationException("Réservé aux services internes");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+
+        List<Appointment> upcoming = appointmentRepository
+                .findByPsychologistIdAndStatusIn(
+                        psychologistId,
+                        EnumSet.of(AppointmentStatus.PENDING, AppointmentStatus.CONFIRMED))
+                .stream()
+                .filter(a -> a.getEndTime() == null || a.getEndTime().isAfter(now))
+                .collect(Collectors.toList());
+
+        for (Appointment appointment : upcoming) {
+
+            appointment.setStatus(AppointmentStatus.CANCELLED);
+            appointment.setPsychologistWithdrawn(true);
+            appointment.setModalityChangePending(Boolean.FALSE);
+            appointment.setCancelledAt(now);
+            appointmentRepository.save(appointment);
+
+            boolean paid = paymentClient.hasCompletedPayment(appointment.getId());
+            if (paid) {
+                paymentClient.refundAsService(appointment.getId(), appointment.getPatientId());
+            }
+
+            notifyPatient(
+                    appointment.getId(),
+                    appointment.getPatientId(),
+                    "Séance annulée",
+                    "Votre séance du "
+                            + appointment.getStartTime().format(
+                                    java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy 'à' HH:mm"))
+                            + " ne pourra pas avoir lieu : ce psychologue n'exerce plus sur PsyConnect. "
+                            + (paid
+                                    ? "Votre paiement vous a été intégralement remboursé sur votre solde PsyConnect. "
+                                    : "")
+                            + "Vous pouvez réserver avec un autre psychologue."
+            );
+        }
+
+        return upcoming.size();
     }
 
     @Override

@@ -31,6 +31,7 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/appointments/exists/between").hasRole("SERVICE")
+                        .requestMatchers("/appointments/psychologist/*/withdraw").hasRole("SERVICE")
                         .anyRequest().authenticated()
                 )
 

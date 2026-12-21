@@ -1,5 +1,7 @@
 package com.example.userservice.client;
 
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
@@ -14,6 +16,8 @@ import io.github.resilience4j.retry.annotation.Retry;
 
 @Component
 public class AppointmentClient {
+
+    private static final Logger LOGGER = LoggerFactory.getLogger(AppointmentClient.class);
 
     private final RestTemplate restTemplate;
     private final String appointmentServiceUrl;
@@ -98,5 +102,25 @@ public class AppointmentClient {
 
     private boolean fallbackHasAcceptedAppointment(Long psychologistId, Long patientId, Throwable t) {
         return false;
+    }
+
+    @CircuitBreaker(name = "appointmentService")
+    @Retry(name = "appointmentService", fallbackMethod = "fallbackWithdraw")
+    public void withdrawPsychologist(Long psychologistId) {
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("Authorization", serviceTokenProvider.authorizationHeader());
+
+        restTemplate.exchange(
+                appointmentServiceUrl + "/appointments/psychologist/" + psychologistId + "/withdraw",
+                HttpMethod.POST,
+                new HttpEntity<>(headers),
+                Integer.class
+        );
+    }
+
+    private void fallbackWithdraw(Long psychologistId, Throwable t) {
+        LOGGER.error("Séances du psychologue {} non annulées : appointment-service indisponible.",
+                psychologistId, t);
     }
 }

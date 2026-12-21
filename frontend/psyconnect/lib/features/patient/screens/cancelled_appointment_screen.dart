@@ -182,7 +182,9 @@ class _CancelledAppointmentScreenState
           message: appointment.psychologistAbsent
               ? 'Vous n\'avez pas rejoint la séance : le patient a été '
                   'remboursé. Ce montant n\'entre pas dans vos revenus.'
-              : appointment.cancellationReason == null ||
+              : appointment.psychologistWithdrawn
+                  ? 'Votre compte n\'est plus actif : le patient a été remboursé.'
+                  : appointment.cancellationReason == null ||
                   appointment.cancellationReason == CancellationReason.patient
               ? 'Annulé plus de 48 h avant : patient remboursé.'
               : 'L\'annulation ne venait pas du patient : il a été remboursé '
@@ -193,7 +195,7 @@ class _CancelledAppointmentScreenState
       return AppNoticeCard(
         icon: Icons.check_circle_outline,
         title: 'Remboursé : ${formatAmount(amount)} F CFA',
-        message: appointment.psychologistAbsent
+        message: appointment.psychologistAbsent || appointment.psychologistWithdrawn
             ? 'Remboursé en totalité sur votre solde$when.'
             : appointment.cancellationReason == null ||
                 appointment.cancellationReason == CancellationReason.patient
@@ -238,6 +240,12 @@ class _CancelledAppointmentScreenState
   }
 
   String _reasonText(Appointment appointment) {
+    if (appointment.psychologistWithdrawn) {
+      return widget.viewedByPsychologist
+          ? 'Votre compte n\'est plus actif : cette séance a été annulée.'
+          : 'Ce psychologue n\'exerce plus sur PsyConnect : '
+              'la séance a été annulée.';
+    }
     if (appointment.psychologistAbsent) {
       return widget.viewedByPsychologist
           ? 'Vous n\'avez pas rejoint la consultation : elle a été annulée.'
