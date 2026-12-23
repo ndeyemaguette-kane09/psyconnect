@@ -303,6 +303,19 @@ public class AppointmentServiceImpl
         AppointmentStatus newStatus =
                 AppointmentStatus.valueOf(status.toUpperCase());
 
+        if (newStatus == AppointmentStatus.PENDING) {
+            throw new ForbiddenOperationException(
+                    "Un rendez-vous ne peut pas être remis en attente"
+            );
+        }
+        if (appointment.getStatus() == AppointmentStatus.COMPLETED
+                || appointment.getStatus() == AppointmentStatus.CANCELLED
+                || appointment.getStatus() == AppointmentStatus.REJECTED) {
+            throw new ForbiddenOperationException(
+                    "Ce rendez-vous est clôturé et ne peut plus changer de statut"
+            );
+        }
+
         if (SecurityUtils.hasRole("SERVICE")
                 && !(newStatus == AppointmentStatus.COMPLETED
                         && appointment.getStatus() == AppointmentStatus.CONFIRMED)) {

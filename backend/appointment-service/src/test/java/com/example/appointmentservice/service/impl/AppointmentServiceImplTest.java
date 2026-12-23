@@ -256,6 +256,33 @@ class AppointmentServiceImplTest {
     }
 
     @Test
+    @DisplayName("Séance terminée remise en attente par le patient -> interdit")
+    void updateStatus_completedBackToPending_throwsForbidden() {
+        when(ownershipResolver.resolveOwnPatientId()).thenReturn(PATIENT_ID);
+        when(appointmentRepository.findById(10L))
+                .thenReturn(Optional.of(appointmentWithStatus(AppointmentStatus.COMPLETED)));
+
+        assertThrows(ForbiddenOperationException.class,
+                () -> service.updateAppointmentStatus(10L, "PENDING"));
+
+        verify(appointmentRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Annulation d'une séance déjà terminée -> interdit, aucun remboursement")
+    void updateStatus_cancelCompletedAppointment_throwsForbidden() {
+        when(ownershipResolver.resolveOwnPatientId()).thenReturn(PATIENT_ID);
+        when(appointmentRepository.findById(10L))
+                .thenReturn(Optional.of(appointmentWithStatus(AppointmentStatus.COMPLETED)));
+
+        assertThrows(ForbiddenOperationException.class,
+                () -> service.updateAppointmentStatus(10L, "CANCELLED"));
+
+        verify(appointmentRepository, never()).save(any());
+        verify(paymentClient, never()).refundCompletedPayments(anyLong(), anyLong());
+    }
+
+    @Test
     @DisplayName("Psychologue retiré -> séances à venir annulées, séances payées remboursées")
     void withdrawPsychologist_cancelsUpcomingAndRefundsPaid() {
         SecurityContextHolder.getContext().setAuthentication(
