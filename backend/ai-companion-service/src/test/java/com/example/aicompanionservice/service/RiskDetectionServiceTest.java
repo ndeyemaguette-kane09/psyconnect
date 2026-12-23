@@ -42,7 +42,13 @@ class RiskDetectionServiceTest {
             "Je ne veux plus vivre",
             "Je pense à mettre fin à mes jours",
             "J'ai des idées noires",
-            "Ce serait plus simple d'être morte"
+            "Ce serait plus simple d'être morte",
+            "je veux mourrir",
+            "J'ai envie de mourrir",
+            "Je me fais du mal en ce moment",
+            "je me suis faite du mal hier soir",
+            "je pense au suiccide",
+            "j'ai des idées suisidaires"
     })
     void intercepteLesFormulationsDeCrise(String message) {
         assertTrue(service.isRisky(message), message);

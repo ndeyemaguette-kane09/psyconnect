@@ -25,6 +25,8 @@ public class RiskDetectionService {
             "plus envie de vivre", "ca ne vaut plus le coup de vivre",
             "(veux|vais|voudrais) en finir",
             "me faire du mal", "me blesser volontairement",
+            "me (fais|fait) du mal", "me suis (fait|faite|faits|faites) du mal",
+            "me (blesse|frappe) (expres|volontairement)",
             "m'automutiler", "automutilation", "me scarifier", "scarification",
             "avaler (tous les |des )?medicaments", "faire une overdose",
             "me pendre", "me jeter (du|par la)", "sauter du (pont|toit|immeuble|balcon)",
@@ -101,6 +103,8 @@ public class RiskDetectionService {
                 .replaceAll("[\\p{InCombiningDiacriticalMarks}]", "");
 
         return withoutAccents
+                .replaceAll("mour+i", "mouri")
+                .replaceAll("su[iy]+[cs]+[iy]+d", "suicid")
                 .replaceAll("[\\u2018\\u2019\\u02BC\\u0060\\u00B4]", "'")
                 .replaceAll("[\\u00A0\\u202F]", " ")
                 .replaceAll("\\s+", " ");
