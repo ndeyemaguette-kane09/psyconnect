@@ -71,6 +71,11 @@ public class SessionServiceImpl implements SessionService {
         AppointmentDto appt = appointmentClient.getAppointment(request.getAppointmentId());
         checkParticipant(appt);
 
+        if (SecurityUtils.hasRole("PSYCHOLOGIST") && appt.getEndTime() != null
+                && LocalDateTime.now().isAfter(appt.getEndTime())) {
+            throw new RuntimeException("Le créneau de ce rendez-vous est terminé");
+        }
+
         synchronized (sessionStartLock) {
             Optional<Session> existing = sessionRepository
                     .findFirstByAppointmentIdAndStatus(appt.getId(), SessionStatus.IN_PROGRESS);

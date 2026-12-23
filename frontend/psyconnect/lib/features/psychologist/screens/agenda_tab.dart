@@ -197,7 +197,7 @@ class _AgendaTabState extends State<AgendaTab>
     final now = DateTime.now();
     final callWindowOpen =
         now.isAfter(a.startTime.subtract(const Duration(minutes: 10))) &&
-        now.isBefore(a.endTime.add(const Duration(minutes: 30)));
+        now.isBefore(a.endTime);
     return a.status == AppointmentStatus.confirmed &&
         (a.consultationType == ConsultationType.video ||
             a.consultationType == ConsultationType.audio) &&

@@ -88,8 +88,7 @@ public class AppointmentDeadlineScheduler {
 
     private void completeIfOver(Appointment appointment, LocalDateTime now) {
 
-        if (appointment.getEndTime() == null
-                || now.isBefore(appointment.getEndTime().plusMinutes(COMPLETION_GRACE_MINUTES))) {
+        if (appointment.getEndTime() == null || now.isBefore(appointment.getEndTime())) {
             return;
         }
 
@@ -103,6 +102,10 @@ public class AppointmentDeadlineScheduler {
                 cancelForPsychologistAbsence(appointment, now);
                 return;
             }
+        }
+
+        if (now.isBefore(appointment.getEndTime().plusMinutes(COMPLETION_GRACE_MINUTES))) {
+            return;
         }
 
         appointment.setStatus(AppointmentStatus.COMPLETED);
