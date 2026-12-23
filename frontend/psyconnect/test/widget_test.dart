@@ -4,10 +4,13 @@
 // valeurs nulles, ce qui correspond à AuthStatus.unauthenticated).
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:google_fonts/google_fonts.dart';
 
 import 'package:psyconnect/app.dart';
 
 void main() {
+  GoogleFonts.config.allowRuntimeFetching = false;
+
   testWidgets('Affiche le splash quand aucune session n\'est active',
       (WidgetTester tester) async {
     await tester.pumpWidget(const PsyConnectApp());
