@@ -632,7 +632,8 @@ class _AppointmentsTabState extends State<AppointmentsTab>
     }
     if (_statusFilter != null) {
       final filtered =
-          _appointments.where((a) => a.status == _statusFilter).toList();
+          _appointments.where((a) => a.status == _statusFilter).toList()
+            ..sort((a, b) => b.startTime.compareTo(a.startTime));
       if (filtered.isEmpty) {
         return [
           SliverFillRemaining(
