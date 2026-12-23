@@ -283,13 +283,23 @@ class QuestionnaireServiceImplTest {
     }
 
     @Test
-    @DisplayName("EPDS score 11 -> à surveiller")
-    void epds_score11_isToWatch() {
+    @DisplayName("EPDS score 10 -> à surveiller")
+    void epds_score10_isToWatch() {
+        List<Integer> answers = List.of(0, 1, 1, 1, 1, 2, 2, 2, 2, 3);
+        QuestionnaireResponseDto resp = answer(QuestionnaireType.EPDS, answers);
+
+        assertEquals(10, resp.getScore());
+        assertEquals("Risque de dépression post-natale à surveiller", resp.getSeverity());
+    }
+
+    @Test
+    @DisplayName("EPDS score 11 -> risque élevé (seuil de 10,5)")
+    void epds_score11_isHighRisk() {
         List<Integer> answers = List.of(1, 1, 1, 1, 1, 2, 2, 2, 2, 3);
         QuestionnaireResponseDto resp = answer(QuestionnaireType.EPDS, answers);
 
         assertEquals(11, resp.getScore());
-        assertEquals("Risque de dépression post-natale à surveiller", resp.getSeverity());
+        assertEquals("Risque de dépression post-natale élevé", resp.getSeverity());
     }
 
     @Test

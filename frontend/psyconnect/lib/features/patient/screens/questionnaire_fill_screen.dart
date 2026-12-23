@@ -430,9 +430,9 @@ const _kPss10Bands = [
 const _kEpdsBands = [
   SeverityBand('Risque faible', 'faible', 0, 9, Color(0xFF7FA88B),
       Color(0xFF4E7A5C)),
-  SeverityBand('À surveiller', 'intermédiaire', 10, 11, Color(0xFFC98F3E),
+  SeverityBand('À surveiller', 'intermédiaire', 10, 10, Color(0xFFC98F3E),
       Color(0xFF9A6A2A)),
-  SeverityBand('Risque élevé', 'élevée', 12, 30, Color(0xFF8E3B2A),
+  SeverityBand('Risque élevé', 'élevée', 11, 30, Color(0xFF8E3B2A),
       Color(0xFF8E3B2A)),
 ];
 

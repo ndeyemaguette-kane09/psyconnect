@@ -243,7 +243,7 @@ public class QuestionnaireServiceImpl implements QuestionnaireService {
             return "Stress perçu élevé";
         }
         if (score <= 9)  return "Risque de dépression post-natale faible";
-        if (score <= 11) return "Risque de dépression post-natale à surveiller";
+        if (score <= 10) return "Risque de dépression post-natale à surveiller";
         return "Risque de dépression post-natale élevé";
     }
 
